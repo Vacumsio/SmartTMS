@@ -1,0 +1,36 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: postgres_test
+    environment:
+      POSTGRES_PASSWORD: mysecretpassword
+      POSTGRES_DB: tms_test
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - tms_network
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: pgadmin4
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com # Email для входа в pgAdmin
+      PGADMIN_DEFAULT_PASSWORD: 1admin! # Пароль для входа в pgAdmin
+      PGADMIN_CONFIG_SERVER_MODE: "False" # Отключаем многопользовательский режим [citation:2]
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False" # Отключаем мастер-пароль [citation:2]
+    ports:
+      - "5050:80" # Открываем порт для доступа к веб-интерфейсу
+    networks:
+      - tms_network
+    depends_on:
+      - postgres
+
+networks:
+  tms_network:
+
+volumes:
+  postgres_data:

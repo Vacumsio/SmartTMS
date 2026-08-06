@@ -1,3 +1,5 @@
+CREATE EXTENSION IF NOT EXISTS vector;
+
 CREATE TYPE "link_type_enum" AS ENUM (
   'blocks',
   'relates_to',
@@ -30,32 +32,32 @@ CREATE TYPE "activity_action_enum" AS ENUM (
 
 CREATE TABLE "users" (
   "id" BIGSERIAL PRIMARY KEY,
-  "email" "VARCHAR(255)" UNIQUE NOT NULL,
-  "password_hash" "VARCHAR(255)" NOT NULL,
-  "full_name" "VARCHAR(255)",
+  "email" VARCHAR(255) UNIQUE NOT NULL,
+  "password_hash" VARCHAR(255) NOT NULL,
+  "full_name" VARCHAR(255),
   "avatar_url" TEXT,
   "is_active" BOOLEAN DEFAULT true,
-  "created_at" "TIMESTAMPTZ" DEFAULT (NOW()),
-  "updated_at" "TIMESTAMPTZ" DEFAULT (NOW())
+  "created_at" TIMESTAMPTZ DEFAULT (NOW()),
+  "updated_at" TIMESTAMPTZ DEFAULT (NOW())
 );
 
 CREATE TABLE "projects" (
   "id" BIGSERIAL PRIMARY KEY,
-  "name" "VARCHAR(255)" NOT NULL,
-  "key" "VARCHAR(50)" UNIQUE NOT NULL,
+  "name" VARCHAR(255) NOT NULL,
+  "key" VARCHAR(50) UNIQUE NOT NULL,
   "description" TEXT,
   "avatar_url" TEXT,
   "is_active" BOOLEAN DEFAULT true,
-  "created_at" "TIMESTAMPTZ" DEFAULT (NOW()),
-  "updated_at" "TIMESTAMPTZ" DEFAULT (NOW())
+  "created_at" TIMESTAMPTZ DEFAULT (NOW()),
+  "updated_at" TIMESTAMPTZ DEFAULT (NOW())
 );
 
 CREATE TABLE "roles" (
   "id" BIGSERIAL PRIMARY KEY,
   "project_id" BIGINT NOT NULL,
-  "name" "VARCHAR(50)" NOT NULL,
-  "color" "VARCHAR(7)",
-  "created_at" "TIMESTAMPTZ" DEFAULT (NOW())
+  "name" VARCHAR(50) NOT NULL,
+  "color" VARCHAR(7),
+  "created_at" TIMESTAMPTZ DEFAULT (NOW())
 );
 
 CREATE TABLE "project_members" (
@@ -63,58 +65,58 @@ CREATE TABLE "project_members" (
   "project_id" BIGINT NOT NULL,
   "user_id" BIGINT NOT NULL,
   "role_id" BIGINT NOT NULL,
-  "joined_at" "TIMESTAMPTZ" DEFAULT (NOW())
+  "joined_at" TIMESTAMPTZ DEFAULT (NOW())
 );
 
 CREATE TABLE "permissions" (
   "id" BIGSERIAL PRIMARY KEY,
   "role_id" BIGINT NOT NULL,
-  "resource" "VARCHAR(50)" NOT NULL,
-  "action" "VARCHAR(50)" NOT NULL
+  "resource" VARCHAR(50) NOT NULL,
+  "action" VARCHAR(50) NOT NULL
 );
 
 CREATE TABLE "issue_types" (
   "id" BIGSERIAL PRIMARY KEY,
   "project_id" BIGINT NOT NULL,
-  "name" "VARCHAR(50)" NOT NULL,
-  "icon" "VARCHAR(50)",
-  "color" "VARCHAR(7)",
+  "name" VARCHAR(50) NOT NULL,
+  "icon" VARCHAR(50),
+  "color" VARCHAR(7),
   "is_default" BOOLEAN DEFAULT false
 );
 
 CREATE TABLE "priority" (
   "id" BIGSERIAL PRIMARY KEY,
   "project_id" BIGINT NOT NULL,
-  "name" "VARCHAR(50)" NOT NULL,
+  "name" VARCHAR(50) NOT NULL,
   "value" INT NOT NULL,
-  "color" "VARCHAR(7)"
+  "color" VARCHAR(7)
 );
 
 CREATE TABLE "status" (
   "id" BIGSERIAL PRIMARY KEY,
   "project_id" BIGINT NOT NULL,
-  "name" "VARCHAR(50)" NOT NULL,
-  "category" "VARCHAR(20)" NOT NULL,
-  "color" "VARCHAR(7)",
+  "name" VARCHAR(50) NOT NULL,
+  "category" VARCHAR(20) NOT NULL,
+  "color" VARCHAR(7),
   "order_index" INT DEFAULT 0
 );
 
 CREATE TABLE "sprints" (
   "id" BIGSERIAL PRIMARY KEY,
   "project_id" BIGINT NOT NULL,
-  "name" "VARCHAR(255)" NOT NULL,
+  "name" VARCHAR(255) NOT NULL,
   "goal" TEXT,
-  "start_date" "TIMESTAMPTZ",
-  "end_date" "TIMESTAMPTZ",
+  "start_date" TIMESTAMPTZ,
+  "end_date" TIMESTAMPTZ,
   "status_id" BIGINT,
-  "created_at" "TIMESTAMPTZ" DEFAULT (NOW())
+  "created_at" TIMESTAMPTZ DEFAULT (NOW())
 );
 
 CREATE TABLE "tasks" (
   "id" BIGSERIAL PRIMARY KEY,
   "project_id" BIGINT NOT NULL,
-  "key" "VARCHAR(50)" NOT NULL,
-  "summary" "VARCHAR(500)" NOT NULL,
+  "key" VARCHAR(50) NOT NULL,
+  "summary" VARCHAR(500) NOT NULL,
   "description" TEXT,
   "type_id" BIGINT,
   "status_id" BIGINT,
@@ -123,11 +125,11 @@ CREATE TABLE "tasks" (
   "reporter_id" BIGINT NOT NULL,
   "sprint_id" BIGINT,
   "parent_task_id" BIGINT,
-  "estimate_hours" "DECIMAL(10,2)",
-  "time_spent_hours" "DECIMAL(10,2)",
-  "due_date" "TIMESTAMPTZ",
-  "created_at" "TIMESTAMPTZ" DEFAULT (NOW()),
-  "updated_at" "TIMESTAMPTZ" DEFAULT (NOW())
+  "estimate_hours" DECIMAL(10,2),
+  "time_spent_hours" DECIMAL(10,2),
+  "due_date" TIMESTAMPTZ,
+  "created_at" TIMESTAMPTZ DEFAULT (NOW()),
+  "updated_at" TIMESTAMPTZ DEFAULT (NOW())
 );
 
 CREATE TABLE "task_links" (
@@ -135,7 +137,7 @@ CREATE TABLE "task_links" (
   "source_task_id" BIGINT NOT NULL,
   "target_task_id" BIGINT NOT NULL,
   "link_type" link_type_enum NOT NULL,
-  "created_at" "TIMESTAMPTZ" DEFAULT (NOW())
+  "created_at" TIMESTAMPTZ DEFAULT (NOW())
 );
 
 CREATE TABLE "comments" (
@@ -143,19 +145,19 @@ CREATE TABLE "comments" (
   "task_id" BIGINT NOT NULL,
   "user_id" BIGINT NOT NULL,
   "content" TEXT NOT NULL,
-  "created_at" "TIMESTAMPTZ" DEFAULT (NOW()),
-  "updated_at" "TIMESTAMPTZ" DEFAULT (NOW())
+  "created_at" TIMESTAMPTZ DEFAULT (NOW()),
+  "updated_at" TIMESTAMPTZ DEFAULT (NOW())
 );
 
 CREATE TABLE "attachments" (
   "id" BIGSERIAL PRIMARY KEY,
-  "task_id" BIGINT NOT NULL,
+  "task_id" BIGINT,
   "user_id" BIGINT NOT NULL,
-  "file_name" "VARCHAR(255)" NOT NULL,
+  "file_name" VARCHAR(255) NOT NULL,
   "file_path" TEXT NOT NULL,
   "file_size" BIGINT,
-  "mime_type" "VARCHAR(100)",
-  "uploaded_at" "TIMESTAMPTZ" DEFAULT (NOW())
+  "mime_type" VARCHAR(100),
+  "uploaded_at" TIMESTAMPTZ DEFAULT (NOW())
 );
 
 CREATE TABLE "activity_log" (
@@ -165,7 +167,7 @@ CREATE TABLE "activity_log" (
   "action_type" activity_action_enum NOT NULL,
   "old_value" JSONB,
   "new_value" JSONB,
-  "created_at" "TIMESTAMPTZ" DEFAULT (NOW())
+  "created_at" TIMESTAMPTZ DEFAULT (NOW())
 );
 
 CREATE TABLE "task_board_columns" (
@@ -178,26 +180,26 @@ CREATE TABLE "task_board_columns" (
 CREATE TABLE "test_suites" (
   "id" BIGSERIAL PRIMARY KEY,
   "project_id" BIGINT NOT NULL,
-  "name" "VARCHAR(255)" NOT NULL,
+  "name" VARCHAR(255) NOT NULL,
   "description" TEXT,
   "parent_suite_id" BIGINT,
   "order_index" INT DEFAULT 0,
-  "created_at" "TIMESTAMPTZ" DEFAULT (NOW())
+  "created_at" TIMESTAMPTZ DEFAULT (NOW())
 );
 
 CREATE TABLE "test_cases" (
   "id" BIGSERIAL PRIMARY KEY,
   "project_id" BIGINT NOT NULL,
   "test_suite_id" BIGINT,
-  "title" "VARCHAR(500)" NOT NULL,
+  "title" VARCHAR(500) NOT NULL,
   "description" TEXT,
   "preconditions" TEXT,
   "priority_id" BIGINT,
   "estimate_minutes" INT,
   "created_by" BIGINT NOT NULL,
   "updated_by" BIGINT,
-  "created_at" "TIMESTAMPTZ" DEFAULT (NOW()),
-  "updated_at" "TIMESTAMPTZ" DEFAULT (NOW())
+  "created_at" TIMESTAMPTZ DEFAULT (NOW()),
+  "updated_at" TIMESTAMPTZ DEFAULT (NOW())
 );
 
 CREATE TABLE "test_case_steps" (
@@ -213,18 +215,18 @@ CREATE TABLE "task_test_cases" (
   "id" BIGSERIAL PRIMARY KEY,
   "task_id" BIGINT NOT NULL,
   "test_case_id" BIGINT NOT NULL,
-  "created_at" "TIMESTAMPTZ" DEFAULT (NOW())
+  "created_at" TIMESTAMPTZ DEFAULT (NOW())
 );
 
 CREATE TABLE "test_runs" (
   "id" BIGSERIAL PRIMARY KEY,
   "project_id" BIGINT NOT NULL,
   "sprint_id" BIGINT,
-  "name" "VARCHAR(255)" NOT NULL,
+  "name" VARCHAR(255) NOT NULL,
   "description" TEXT,
   "created_by" BIGINT NOT NULL,
-  "started_at" "TIMESTAMPTZ",
-  "completed_at" "TIMESTAMPTZ",
+  "started_at" TIMESTAMPTZ,
+  "completed_at" TIMESTAMPTZ,
   "status" test_run_status_enum DEFAULT 'planned'
 );
 
@@ -236,16 +238,32 @@ CREATE TABLE "test_run_results" (
   "status" test_result_status_enum NOT NULL,
   "actual_result" TEXT,
   "comment" TEXT,
-  "executed_at" "TIMESTAMPTZ" DEFAULT (NOW()),
-  "duration_seconds" INT,
-  "attachment_ids" JSONB
+  "executed_at" TIMESTAMPTZ DEFAULT (NOW()),
+  "duration_seconds" INT
+);
+
+CREATE TABLE "test_run_result_attachments" (
+    "id"                 BIGSERIAL PRIMARY KEY,
+    "test_run_result_id" BIGINT NOT NULL,
+    "attachment_id"      BIGINT NOT NULL,
+    "created_at"         TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE "ci_test_mappings" (
+    "id"               BIGSERIAL PRIMARY KEY,
+    "test_case_id"     BIGINT       NOT NULL,
+    "ci_system"        VARCHAR(50)  NOT NULL,
+    "external_test_id" VARCHAR(255) NOT NULL,
+    "created_at"       TIMESTAMPTZ  DEFAULT NOW(),
+    "updated_at"       TIMESTAMPTZ  DEFAULT NOW(),
+    UNIQUE ("ci_system", "external_test_id")
 );
 
 CREATE TABLE "tags" (
   "id" BIGSERIAL PRIMARY KEY,
   "project_id" BIGINT NOT NULL,
-  "name" "VARCHAR(50)" NOT NULL,
-  "color" "VARCHAR(7)"
+  "name" VARCHAR(50) NOT NULL,
+  "color" VARCHAR(7)
 );
 
 CREATE TABLE "task_tags" (
@@ -258,17 +276,17 @@ CREATE TABLE "task_embeddings" (
   "id" BIGSERIAL PRIMARY KEY,
   "task_id" BIGINT UNIQUE NOT NULL,
   "embedding_vector" vector(384),
-  "generated_at" "TIMESTAMPTZ" DEFAULT (NOW())
+  "generated_at" TIMESTAMPTZ DEFAULT (NOW())
 );
 
 CREATE TABLE "ai_suggestions" (
   "id" BIGSERIAL PRIMARY KEY,
   "task_id" BIGINT NOT NULL,
-  "suggestion_type" "VARCHAR(50)" NOT NULL,
+  "suggestion_type" VARCHAR(50) NOT NULL,
   "content" JSONB NOT NULL,
-  "confidence_score" "DECIMAL(3,2)",
+  "confidence_score" DECIMAL(3,2),
   "is_accepted" BOOLEAN,
-  "created_at" "TIMESTAMPTZ" DEFAULT (NOW())
+  "created_at" TIMESTAMPTZ DEFAULT (NOW())
 );
 
 CREATE UNIQUE INDEX ON "roles" ("project_id", "name");
@@ -306,8 +324,6 @@ CREATE INDEX "idx_tasks_sprint" ON "tasks" ("sprint_id");
 CREATE INDEX "idx_tasks_reporter" ON "tasks" ("reporter_id");
 
 CREATE INDEX "idx_tasks_parent" ON "tasks" ("parent_task_id");
-
-CREATE INDEX "idx_tasks_project_key" ON "tasks" ("project_id", "key");
 
 CREATE INDEX "idx_task_links_source" ON "task_links" ("source_task_id");
 
@@ -351,7 +367,19 @@ CREATE UNIQUE INDEX ON "task_tags" ("task_id", "tag_id");
 
 CREATE INDEX "idx_task_tags_task" ON "task_tags" ("task_id");
 
-CREATE INDEX "idx_task_embeddings_vector" ON "task_embeddings" USING IVFFLAT ("embedding_vector");
+CREATE INDEX "idx_task_embeddings_vector" ON "task_embeddings" USING HNSW ("embedding_vector" vector_cosine_ops);
+
+-- Быстрый поиск по внешнему ID (для входящих результатов из CI)
+CREATE INDEX "idx_ci_mappings_lookup" ON "ci_test_mappings" ("ci_system", "external_test_id");
+
+-- Быстрый поиск всех маппингов конкретного тест-кейса
+CREATE INDEX "idx_ci_mappings_test_case" ON "ci_test_mappings" ("test_case_id");
+
+CREATE UNIQUE INDEX ON "test_run_result_attachments" ("test_run_result_id", "attachment_id");
+
+CREATE INDEX "idx_trra_result" ON "test_run_result_attachments" ("test_run_result_id");
+
+CREATE INDEX "idx_trra_attachment" ON "test_run_result_attachments" ("attachment_id");
 
 ALTER TABLE "roles" ADD FOREIGN KEY ("project_id") REFERENCES "projects" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
@@ -451,4 +479,15 @@ ALTER TABLE "task_embeddings" ADD FOREIGN KEY ("task_id") REFERENCES "tasks" ("i
 
 ALTER TABLE "ai_suggestions" ADD FOREIGN KEY ("task_id") REFERENCES "tasks" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "test_suites" ADD FOREIGN KEY ("description") REFERENCES "projects" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+-- FK на test_cases
+ALTER TABLE "ci_test_mappings" ADD FOREIGN KEY ("test_case_id") REFERENCES "test_cases" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "test_run_result_attachments"
+    ADD FOREIGN KEY ("test_run_result_id")
+    REFERENCES "test_run_results" ("id")
+    ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "test_run_result_attachments"
+    ADD FOREIGN KEY ("attachment_id")
+    REFERENCES "attachments" ("id")
+    ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
