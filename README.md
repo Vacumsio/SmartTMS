@@ -1,5 +1,8 @@
-при использовании в докере
+**SMartTMS**
+
+```
 postgresql://postgres:mysecretpassword@localhost:5432/tms_test
+```
 
 #### Как запустить pgAdmin:
 
