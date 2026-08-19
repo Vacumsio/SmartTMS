@@ -1,36 +1,43 @@
-version: "3.8"
-
 services:
   postgres:
-    image: pgvector/pgvector:pg16
-    container_name: postgres_test
+    image: postgres:16-alpine
+    container_name: smarttms-postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_PASSWORD: mysecretpassword
-      POSTGRES_DB: tms_test
+      POSTGRES_DB: ${POSTGRES_DB:-smarttms}
+      POSTGRES_USER: ${POSTGRES_USER:-smarttms}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - "5432:5432"
+      # Доступ к PostgreSQL с хоста.
+      # Если нужно открыть наружу, уберите 127.0.0.1, но для локальной разработки лучше оставить так.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-    networks:
-      - tms_network
+      - smarttms_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
 
   pgadmin:
-    image: dpage/pgadmin4:latest
-    container_name: pgadmin4
+    image: dpage/pgadmin4:8
+    container_name: smarttms-pgadmin
+    restart: unless-stopped
     environment:
-      PGADMIN_DEFAULT_EMAIL: admin@admin.com # Email для входа в pgAdmin
-      PGADMIN_DEFAULT_PASSWORD: 1admin! # Пароль для входа в pgAdmin
-      PGADMIN_CONFIG_SERVER_MODE: "False" # Отключаем многопользовательский режим [citation:2]
-      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False" # Отключаем мастер-пароль [citation:2]
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@smarttms.local}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?Set PGADMIN_PASSWORD in .env}
+      # Разрешаем использование локального домена .local
+      PGADMIN_CONFIG_ALLOW_SPECIAL_EMAIL_DOMAINS: "['local']"
     ports:
-      - "5050:80" # Открываем порт для доступа к веб-интерфейсу
-    networks:
-      - tms_network
+      # pgAdmin UI доступен с хоста на http://127.0.0.1:5050
+      - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - smarttms_pgadmin_data:/var/lib/pgadmin
     depends_on:
-      - postgres
-
-networks:
-  tms_network:
+      postgres:
+        condition: service_healthy
 
 volumes:
-  postgres_data:
+  smarttms_pg_data:
+  smarttms_pgadmin_data:

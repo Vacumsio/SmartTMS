@@ -1,0 +1,15 @@
+{
+  "name": "smarttms",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SmartTMS MVP monorepo infrastructure",
+  "scripts": {
+    "db:pull": "docker compose pull",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:restart": "docker compose restart",
+    "db:logs": "docker compose logs -f",
+    "db:reset": "docker compose down -v && docker compose up -d",
+    "db:psql": "docker compose exec postgres psql -U smarttms -d smarttms"
+  }
+}
