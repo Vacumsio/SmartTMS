@@ -1,16 +1,16 @@
 import { Controller, Get } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { Public } from '../common/decorators/public.decorator';
 
 @Controller('health')
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get()
+  @Public() // эндпоинт доступен без токена
   async check() {
     try {
-      // Проверяем подключение к БД
       await this.prisma.$queryRaw`SELECT 1`;
-
       return {
         status: 'ok',
         timestamp: new Date().toISOString(),
