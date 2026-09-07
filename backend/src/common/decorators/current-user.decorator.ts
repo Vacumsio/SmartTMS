@@ -1,6 +1,6 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
-import type { RequestWithUser } from '../interfaces/request-with-user.interface';
 import type { User } from '@prisma/client';
+import { RequestWithUser } from '../interfaces/request-with-user.interface';
 
 export const CurrentUser = createParamDecorator(
   (data: unknown, ctx: ExecutionContext): User | undefined => {

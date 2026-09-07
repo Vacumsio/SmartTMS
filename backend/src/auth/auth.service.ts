@@ -1,10 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { hashToken } from '../common/utils/hash.util';
 import { CreateApiTokenDto } from './dto/create-api-token.dto';
 import type { User } from '@prisma/client';
+import { generatePlaintextToken } from '../common/utils/token.util';
 
 @Injectable()
 export class AuthService {
@@ -14,7 +14,7 @@ export class AuthService {
   ) {}
 
   private generatePlaintextToken(): string {
-    return `st_${randomBytes(24).toString('base64url')}`;
+    return generatePlaintextToken('st');
   }
 
   async createToken(user: User, dto: CreateApiTokenDto) {

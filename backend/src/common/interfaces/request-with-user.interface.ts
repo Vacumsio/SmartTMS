@@ -1,4 +1,4 @@
-import { Request } from 'express';
+import type { Request } from 'express';
 import type { User } from '@prisma/client';
 
 export interface RequestWithUser extends Request {
