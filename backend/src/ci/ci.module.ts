@@ -1,4 +1,9 @@
 import { Module } from '@nestjs/common';
+import { CiController } from './ci.controller';
+import { CiService } from './ci.service';
 
-@Module({})
+@Module({
+  controllers: [CiController],
+  providers: [CiService],
+})
 export class CiModule {}
