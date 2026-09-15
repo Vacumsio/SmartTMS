@@ -31,7 +31,7 @@ export class ProjectsService {
     }
   }
 
-  private async validateProjectMembership(
+  async validateProjectMembership(
     userId: string,
     projectId: string,
     requiredRole?: string,
