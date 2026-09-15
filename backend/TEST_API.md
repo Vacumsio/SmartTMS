@@ -809,3 +809,374 @@ curl "http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803
   }
 ]
 ```
+
+# Проверка Test runs
+
+## Создание пустого прогона
+
+example
+
+```bash
+curl -X POST http://localhost:3000/api/v1/projects/<PROJECT_ID>/test-runs \
+  -H "Authorization: Bearer st_demo_..." \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Manual Regression Run", "source": "MANUAL"}'
+```
+
+```bash
+curl -X POST http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-runs \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Manual Regression Run", "source": "MANUAL"}'
+```
+
+```json
+{
+  "id": "f50b8557-29cb-4326-983e-c27ed99ef34c",
+  "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+  "name": "Manual Regression Run",
+  "source": "MANUAL",
+  "status": "CREATED",
+  "pipelineId": null,
+  "jobId": null,
+  "externalKey": null,
+  "startedAt": null,
+  "finishedAt": null,
+  "createdById": "b2b4dc71-7caa-4663-994c-86821311c0a4",
+  "createdAt": "2026-09-15T11:55:02.057Z",
+  "updatedAt": "2026-09-15T11:55:02.057Z",
+  "items": [],
+  "counts": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "blocked": 0,
+    "skipped": 0,
+    "retest": 0
+  }
+}
+```
+
+## Создание прогона с результатами
+
+example
+
+```bash
+curl -X POST http://localhost:3000/api/v1/projects/<PROJECT_ID>/test-runs \
+  -H "Authorization: Bearer st_demo_..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "CI Dry Run",
+    "source": "MANUAL",
+    "status": "COMPLETED",
+    "items": [
+      {
+        "testCaseId": "<TEST_CASE_ID_1>",
+        "status": "PASSED",
+        "durationMs": 150
+      },
+      {
+        "testCaseId": "<TEST_CASE_ID_2>",
+        "status": "FAILED",
+        "durationMs": 210,
+        "errorMessage": "Expected 200 but got 500"
+      }
+    ]
+  }'
+```
+
+```bash
+curl -X POST http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-runs \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "CI Dry Run",
+    "source": "MANUAL",
+    "status": "COMPLETED",
+    "items": [
+      {
+        "testCaseId": "b9f69f6c-fd30-47ed-8923-48d02597ac07",
+        "status": "PASSED",
+        "durationMs": 150
+      }
+    ]
+  }'
+```
+
+```json
+{
+  "id": "22f17a85-ef4f-4fd9-a0c8-65d3d5849cbe",
+  "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+  "name": "CI Dry Run",
+  "source": "MANUAL",
+  "status": "COMPLETED",
+  "pipelineId": null,
+  "jobId": null,
+  "externalKey": null,
+  "startedAt": null,
+  "finishedAt": null,
+  "createdById": "b2b4dc71-7caa-4663-994c-86821311c0a4",
+  "createdAt": "2026-09-15T11:59:51.876Z",
+  "updatedAt": "2026-09-15T11:59:51.876Z",
+  "items": [
+    {
+      "id": "22e16846-5a94-4d5c-8ae7-ea8a6aee7a29",
+      "testRunId": "22f17a85-ef4f-4fd9-a0c8-65d3d5849cbe",
+      "testCaseId": "b9f69f6c-fd30-47ed-8923-48d02597ac07",
+      "status": "PASSED",
+      "durationMs": 150,
+      "errorMessage": null,
+      "externalTestId": null,
+      "executedAt": null,
+      "createdAt": "2026-09-15T11:59:51.876Z",
+      "updatedAt": "2026-09-15T11:59:51.876Z",
+      "testCase": {
+        "id": "b9f69f6c-fd30-47ed-8923-48d02597ac07",
+        "title": "Updated title",
+        "externalId": "auth/login_valid"
+      }
+    }
+  ],
+  "counts": {
+    "total": 1,
+    "passed": 0,
+    "failed": 0,
+    "blocked": 0,
+    "skipped": 0,
+    "retest": 0
+  }
+}
+```
+
+## Список прогонов
+
+example
+
+```
+curl http://localhost:3000/api/v1/projects/<PROJECT_ID>/test-runs \
+  -H "Authorization: Bearer st_demo_..."
+```
+
+```
+curl http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-runs \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
+```
+
+```json
+[
+  {
+    "id": "22f17a85-ef4f-4fd9-a0c8-65d3d5849cbe",
+    "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+    "name": "CI Dry Run",
+    "source": "MANUAL",
+    "status": "COMPLETED",
+    "pipelineId": null,
+    "jobId": null,
+    "externalKey": null,
+    "startedAt": null,
+    "finishedAt": null,
+    "createdById": "b2b4dc71-7caa-4663-994c-86821311c0a4",
+    "createdAt": "2026-09-15T11:59:51.876Z",
+    "updatedAt": "2026-09-15T11:59:51.876Z"
+  },
+  {
+    "id": "f50b8557-29cb-4326-983e-c27ed99ef34c",
+    "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+    "name": "Manual Regression Run",
+    "source": "MANUAL",
+    "status": "CREATED",
+    "pipelineId": null,
+    "jobId": null,
+    "externalKey": null,
+    "startedAt": null,
+    "finishedAt": null,
+    "createdById": "b2b4dc71-7caa-4663-994c-86821311c0a4",
+    "createdAt": "2026-09-15T11:55:02.057Z",
+    "updatedAt": "2026-09-15T11:55:02.057Z"
+  }
+]
+```
+
+## Детали прогона с подсчётами
+
+example
+
+```bash
+curl http://localhost:3000/api/v1/projects/<PROJECT_ID>/test-runs/<TEST_RUN_ID> \
+  -H "Authorization: Bearer st_demo_..."
+```
+
+```bash
+curl http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-runs/22f17a85-ef4f-4fd9-a0c8-65d3d5849cbe \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
+```
+
+```json
+{
+  "id": "22f17a85-ef4f-4fd9-a0c8-65d3d5849cbe",
+  "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+  "name": "CI Dry Run",
+  "source": "MANUAL",
+  "status": "COMPLETED",
+  "pipelineId": null,
+  "jobId": null,
+  "externalKey": null,
+  "startedAt": null,
+  "finishedAt": null,
+  "createdById": "b2b4dc71-7caa-4663-994c-86821311c0a4",
+  "createdAt": "2026-09-15T11:59:51.876Z",
+  "updatedAt": "2026-09-15T11:59:51.876Z",
+  "items": [
+    {
+      "id": "22e16846-5a94-4d5c-8ae7-ea8a6aee7a29",
+      "testRunId": "22f17a85-ef4f-4fd9-a0c8-65d3d5849cbe",
+      "testCaseId": "b9f69f6c-fd30-47ed-8923-48d02597ac07",
+      "status": "PASSED",
+      "durationMs": 150,
+      "errorMessage": null,
+      "externalTestId": null,
+      "executedAt": null,
+      "createdAt": "2026-09-15T11:59:51.876Z",
+      "updatedAt": "2026-09-15T11:59:51.876Z",
+      "testCase": {
+        "id": "b9f69f6c-fd30-47ed-8923-48d02597ac07",
+        "title": "Updated title",
+        "externalId": "auth/login_valid"
+      }
+    }
+  ],
+  "counts": {
+    "total": 1,
+    "passed": 0,
+    "failed": 0,
+    "blocked": 0,
+    "skipped": 0,
+    "retest": 0
+  }
+}
+```
+
+## Добавление результата в существующий прогон
+
+example
+
+```bash
+curl -X POST http://localhost:3000/api/v1/projects/<PROJECT_ID>/test-runs/<TEST_RUN_ID>/results \
+  -H "Authorization: Bearer st_demo_..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "testCaseId": "<TEST_CASE_ID>",
+    "status": "BLOCKED",
+    "errorMessage": "Environment is down"
+  }'
+```
+
+```bash
+curl -X POST http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-runs/22f17a85-ef4f-4fd9-a0c8-65d3d5849cbe/results \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "testCaseId": "b9f69f6c-fd30-47ed-8923-48d02597ac07",
+    "status": "BLOCKED",
+    "errorMessage": "Environment is down"
+  }'
+```
+
+```json
+{
+  "id": "22f17a85-ef4f-4fd9-a0c8-65d3d5849cbe",
+  "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+  "name": "CI Dry Run",
+  "source": "MANUAL",
+  "status": "COMPLETED",
+  "pipelineId": null,
+  "jobId": null,
+  "externalKey": null,
+  "startedAt": null,
+  "finishedAt": null,
+  "createdById": "b2b4dc71-7caa-4663-994c-86821311c0a4",
+  "createdAt": "2026-09-15T11:59:51.876Z",
+  "updatedAt": "2026-09-15T11:59:51.876Z",
+  "items": [
+    {
+      "id": "22e16846-5a94-4d5c-8ae7-ea8a6aee7a29",
+      "testRunId": "22f17a85-ef4f-4fd9-a0c8-65d3d5849cbe",
+      "testCaseId": "b9f69f6c-fd30-47ed-8923-48d02597ac07",
+      "status": "BLOCKED",
+      "durationMs": 150,
+      "errorMessage": "Environment is down",
+      "externalTestId": null,
+      "executedAt": null,
+      "createdAt": "2026-09-15T11:59:51.876Z",
+      "updatedAt": "2026-09-15T12:13:55.978Z",
+      "testCase": {
+        "id": "b9f69f6c-fd30-47ed-8923-48d02597ac07",
+        "title": "Updated title",
+        "externalId": "auth/login_valid"
+      }
+    }
+  ],
+  "counts": {
+    "total": 1,
+    "passed": 0,
+    "failed": 0,
+    "blocked": 0,
+    "skipped": 0,
+    "retest": 0
+  }
+}
+```
+
+## Обновление статуса прогона
+
+example
+
+```bash
+curl -X PATCH http://localhost:3000/api/v1/projects/<PROJECT_ID>/test-runs/<TEST_RUN_ID> \
+  -H "Authorization: Bearer st_demo_..." \
+  -H "Content-Type: application/json" \
+  -d '{"status": "COMPLETED", "finishedAt": "2026-08-11T15:00:00Z"}'
+```
+
+```bash
+curl -X PATCH http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-runs/22f17a85-ef4f-4fd9-a0c8-65d3d5849cbe \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh" \
+  -H "Content-Type: application/json" \
+  -d '{"status": "COMPLETED", "finishedAt": "2026-08-11T15:00:00Z"}'
+```
+
+```json
+{
+  "id": "22f17a85-ef4f-4fd9-a0c8-65d3d5849cbe",
+  "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+  "name": "CI Dry Run",
+  "source": "MANUAL",
+  "status": "COMPLETED",
+  "pipelineId": null,
+  "jobId": null,
+  "externalKey": null,
+  "startedAt": null,
+  "finishedAt": "2026-08-11T15:00:00.000Z",
+  "createdById": "b2b4dc71-7caa-4663-994c-86821311c0a4",
+  "createdAt": "2026-09-15T11:59:51.876Z",
+  "updatedAt": "2026-09-15T12:16:22.704Z"
+}
+```
+
+## Удаление прогона
+
+example
+
+```bash
+curl -X DELETE http://localhost:3000/api/v1/projects/<PROJECT_ID>/test-runs/<TEST_RUN_ID> \
+  -H "Authorization: Bearer st_demo_..."
+```
+
+```bash
+curl -X DELETE http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-runs/22f17a85-ef4f-4fd9-a0c8-65d3d5849cbe \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
+```
+
+```json
+{ "success": true }
+```
