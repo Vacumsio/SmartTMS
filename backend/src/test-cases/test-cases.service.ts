@@ -1,4 +1,181 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
+import { PrismaService } from '../common/prisma/prisma.service';
+import { ProjectsService } from '../projects/projects.service';
+import { CreateTestCaseDto } from './dto/create-test-case.dto';
+import { UpdateTestCaseDto } from './dto/update-test-case.dto';
+import type { User } from '@prisma/client';
 
 @Injectable()
-export class TestCasesService {}
+export class TestCasesService {
+  constructor(
+    private prisma: PrismaService,
+    private projectsService: ProjectsService,
+  ) {}
+
+  async create(user: User, projectId: string, dto: CreateTestCaseDto) {
+    await this.projectsService.validateProjectMembership(user.id, projectId);
+
+    if (dto.suiteId) {
+      const suite = await this.prisma.testSuite.findFirst({
+        where: { id: dto.suiteId, projectId },
+      });
+      if (!suite) {
+        throw new NotFoundException('Test suite not found in this project');
+      }
+    }
+
+    try {
+      return await this.prisma.testCase.create({
+        data: {
+          projectId,
+          title: dto.title,
+          description: dto.description,
+          preconditions: dto.preconditions,
+          externalId: dto.externalId,
+          priority: dto.priority,
+          suiteId: dto.suiteId,
+          createdById: user.id,
+          steps: dto.steps
+            ? {
+                create: dto.steps.map((step) => ({
+                  stepNumber: step.stepNumber,
+                  action: step.action,
+                  expectedResult: step.expectedResult,
+                  testData: step.testData,
+                })),
+              }
+            : undefined,
+        },
+        include: {
+          steps: true,
+        },
+      });
+    } catch (error: any) {
+      if (error.code === 'P2002') {
+        throw new ConflictException(
+          'externalId must be unique within the project',
+        );
+      }
+      throw error;
+    }
+  }
+
+  async findAll(user: User, projectId: string, suiteId?: string) {
+    await this.projectsService.validateProjectMembership(user.id, projectId);
+
+    return this.prisma.testCase.findMany({
+      where: {
+        projectId,
+        ...(suiteId ? { suiteId } : {}),
+      },
+      orderBy: { createdAt: 'asc' },
+      include: {
+        steps: true,
+      },
+    });
+  }
+
+  async findOne(user: User, projectId: string, testCaseId: string) {
+    await this.projectsService.validateProjectMembership(user.id, projectId);
+
+    const testCase = await this.prisma.testCase.findFirst({
+      where: { id: testCaseId, projectId },
+      include: {
+        steps: true,
+      },
+    });
+
+    if (!testCase) {
+      throw new NotFoundException('Test case not found');
+    }
+
+    return testCase;
+  }
+
+  async update(
+    user: User,
+    projectId: string,
+    testCaseId: string,
+    dto: UpdateTestCaseDto,
+  ) {
+    await this.projectsService.validateProjectMembership(user.id, projectId);
+
+    await this.findOne(user, projectId, testCaseId);
+
+    if (dto.suiteId) {
+      const suite = await this.prisma.testSuite.findFirst({
+        where: { id: dto.suiteId, projectId },
+      });
+      if (!suite) {
+        throw new NotFoundException('Test suite not found in this project');
+      }
+    }
+
+    try {
+      if (dto.steps) {
+        // Полная замена шагов для упрощения MVP
+        await this.prisma.$transaction([
+          this.prisma.testCaseStep.deleteMany({
+            where: { testCaseId },
+          }),
+          this.prisma.testCase.update({
+            where: { id: testCaseId },
+            data: {
+              title: dto.title,
+              description: dto.description,
+              preconditions: dto.preconditions,
+              externalId: dto.externalId,
+              priority: dto.priority,
+              suiteId: dto.suiteId,
+              steps: {
+                create: dto.steps.map((step) => ({
+                  stepNumber: step.stepNumber,
+                  action: step.action,
+                  expectedResult: step.expectedResult,
+                  testData: step.testData,
+                })),
+              },
+            },
+            include: { steps: true },
+          }),
+        ]);
+
+        return this.findOne(user, projectId, testCaseId);
+      }
+
+      return await this.prisma.testCase.update({
+        where: { id: testCaseId },
+        data: {
+          title: dto.title,
+          description: dto.description,
+          preconditions: dto.preconditions,
+          externalId: dto.externalId,
+          priority: dto.priority,
+          suiteId: dto.suiteId,
+        },
+        include: { steps: true },
+      });
+    } catch (error: any) {
+      if (error.code === 'P2002') {
+        throw new ConflictException(
+          'externalId must be unique within the project',
+        );
+      }
+      throw error;
+    }
+  }
+
+  async remove(user: User, projectId: string, testCaseId: string) {
+    await this.projectsService.validateProjectMembership(user.id, projectId);
+
+    await this.findOne(user, projectId, testCaseId);
+
+    await this.prisma.testCase.delete({ where: { id: testCaseId } });
+
+    return { success: true };
+  }
+}

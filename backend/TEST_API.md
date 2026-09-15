@@ -433,3 +433,379 @@ curl -X DELETE http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf
 ```json
 { "success": true }
 ```
+
+# Проверка Test suites, Test cases
+
+## Создание корневого Test Suite
+
+example
+
+```bash
+curl -X POST http://localhost:3000/api/v1/projects/<PROJECT_ID>/test-suites \
+  -H "Authorization: Bearer st_demo_..." \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Authentication", "description": "Login and auth flows"}'
+```
+
+```bash
+curl -X POST http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-suites \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Authentication", "description": "Login and auth flows"}'
+```
+
+```json
+{
+  "id": "2a19c143-a22e-46da-9357-eb07d0133ede",
+  "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+  "parentId": null,
+  "name": "Authentication",
+  "description": "Login and auth flows",
+  "sortOrder": 0,
+  "createdAt": "2026-09-15T10:54:25.253Z",
+  "updatedAt": "2026-09-15T10:54:25.253Z"
+}
+```
+
+## Создание дочернего Test Suite
+
+example
+
+```bash
+curl -X POST http://localhost:3000/api/v1/projects/<PROJECT_ID>/test-suites \
+  -H "Authorization: Bearer st_demo_..." \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Positive Cases", "parentId": "<PARENT_SUITE_ID>"}'
+```
+
+```bash
+curl -X POST http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-suites \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Positive Cases", "parentId": "2a19c143-a22e-46da-9357-eb07d0133ede"}'
+```
+
+```json
+{
+  "id": "65ab57f5-56d9-4d8e-92b3-30007c0d1248",
+  "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+  "parentId": "2a19c143-a22e-46da-9357-eb07d0133ede",
+  "name": "Positive Cases",
+  "description": null,
+  "sortOrder": 0,
+  "createdAt": "2026-09-15T10:58:12.485Z",
+  "updatedAt": "2026-09-15T10:58:12.485Z"
+}
+```
+
+## Получение дерева Test Suites
+
+example
+
+```bash
+curl http://localhost:3000/api/v1/projects/<PROJECT_ID>/test-suites \
+  -H "Authorization: Bearer st_demo_..."
+
+```
+
+```bash
+curl http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-suites \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
+```
+
+```json
+[
+  {
+    "id": "2a19c143-a22e-46da-9357-eb07d0133ede",
+    "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+    "parentId": null,
+    "name": "Authentication",
+    "description": "Login and auth flows",
+    "sortOrder": 0,
+    "createdAt": "2026-09-15T10:54:25.253Z",
+    "updatedAt": "2026-09-15T10:54:25.253Z",
+    "children": [
+      {
+        "id": "8db37f49-6831-4a92-af37-3cf7eef80803",
+        "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+        "parentId": "2a19c143-a22e-46da-9357-eb07d0133ede",
+        "name": "Positive Cases",
+        "description": null,
+        "sortOrder": 0,
+        "createdAt": "2026-09-15T10:58:12.485Z",
+        "updatedAt": "2026-09-15T10:58:12.485Z",
+        "children": []
+      }
+    ]
+  }
+]
+```
+
+## Попытка циклической зависимости (негативный сценарий)
+
+example
+
+```bash
+curl -X PATCH http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-suites/2a19c143-a22e-46da-9357-eb07d0133ede \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh" \
+  -H "Content-Type: application/json" \
+  -d '{"parentId": "65ab57f5-56d9-4d8e-92b3-30007c0d1248"}'
+```
+
+```bash
+curl -X PATCH http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-suites/2a19c143-a22e-46da-9357-eb07d0133ede \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh" \
+  -H "Content-Type: application/json" \
+  -d '{"parentId": "65ab57f5-56d9-4d8e-92b3-30007c0d1248"}'
+```
+
+```json
+{
+  "statusCode": 409,
+  "timestamp": "2026-09-15T11:05:54.017Z",
+  "path": "/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-suites/2a19c143-a22e-46da-9357-eb07d0133ede",
+  "method": "PATCH",
+  "message": "Cannot move suite under its own descendant"
+}
+```
+
+## Создание Test Case с шагами
+
+example
+
+```bash
+curl -X POST http://localhost:3000/api/v1/projects/<PROJECT_ID>/test-cases \
+  -H "Authorization: Bearer st_demo_..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Login with valid credentials",
+    "suiteId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+    "externalId": "auth/login_valid",
+    "priority": "HIGH",
+    "steps": [
+      {
+        "stepNumber": 1,
+        "action": "Open login page",
+        "expectedResult": "Login form is displayed"
+      },
+      {
+        "stepNumber": 2,
+        "action": "Enter valid credentials",
+        "expectedResult": "User is redirected to dashboard"
+      }
+    ]
+  }'
+```
+
+В ответе /test-suites у тебя есть два сьюта:
+Authentication (корневой) → id: 2a19c143-a22e-46da-9357-eb07d0133ede
+Positive Cases (дочерний) → id: 8db37f49-6831-4a92-af37-3cf7eef80803
+Для создания тест-кейса возьмём корневой suite Authentication, чтобы избежать путаницы.
+
+```bash
+curl -X POST http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-cases \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Login with valid credentials",
+    "suiteId": "2a19c143-a22e-46da-9357-eb07d0133ede",
+    "externalId": "auth/login_valid",
+    "priority": "HIGH",
+    "steps": [
+      {
+        "stepNumber": 1,
+        "action": "Open login page",
+        "expectedResult": "Login form is displayed"
+      },
+      {
+        "stepNumber": 2,
+        "action": "Enter valid credentials",
+        "expectedResult": "User is redirected to dashboard"
+      }
+    ]
+  }'
+```
+
+```json
+{
+  "id": "b9f69f6c-fd30-47ed-8923-48d02597ac07",
+  "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+  "suiteId": "2a19c143-a22e-46da-9357-eb07d0133ede",
+  "title": "Login with valid credentials",
+  "description": null,
+  "preconditions": null,
+  "externalId": "auth/login_valid",
+  "priority": "HIGH",
+  "createdById": "b2b4dc71-7caa-4663-994c-86821311c0a4",
+  "createdAt": "2026-09-15T11:09:33.899Z",
+  "updatedAt": "2026-09-15T11:09:33.899Z",
+  "steps": [
+    {
+      "id": "cb68499a-6fc0-4f1c-a9c6-6ee516550259",
+      "testCaseId": "b9f69f6c-fd30-47ed-8923-48d02597ac07",
+      "stepNumber": 1,
+      "action": "Open login page",
+      "expectedResult": "Login form is displayed",
+      "testData": null,
+      "createdAt": "2026-09-15T11:09:33.899Z",
+      "updatedAt": "2026-09-15T11:09:33.899Z"
+    },
+    {
+      "id": "4887c791-44fa-4797-af87-8f56c783df50",
+      "testCaseId": "b9f69f6c-fd30-47ed-8923-48d02597ac07",
+      "stepNumber": 2,
+      "action": "Enter valid credentials",
+      "expectedResult": "User is redirected to dashboard",
+      "testData": null,
+      "createdAt": "2026-09-15T11:09:33.899Z",
+      "updatedAt": "2026-09-15T11:09:33.899Z"
+    }
+  ]
+}
+```
+
+## Попытка создать дубликат external_id (негативный сценарий)
+
+### Отправь тот же запрос ещё раз с тем же externalId. Ожидаемый ответ: 409 Conflict.
+
+```bash
+curl -X POST http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-cases \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Login with valid credentials",
+    "suiteId": "2a19c143-a22e-46da-9357-eb07d0133ede",
+    "externalId": "auth/login_valid",
+    "priority": "HIGH",
+    "steps": [
+      {
+        "stepNumber": 1,
+        "action": "Open login page",
+        "expectedResult": "Login form is displayed"
+      },
+      {
+        "stepNumber": 2,
+        "action": "Enter valid credentials",
+        "expectedResult": "User is redirected to dashboard"
+      }
+    ]
+  }'
+```
+
+```json
+{
+  "statusCode": 409,
+  "timestamp": "2026-09-15T11:12:00.809Z",
+  "path": "/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-cases",
+  "method": "POST",
+  "message": "externalId must be unique within the project"
+}
+```
+
+## Обновление Test Case с заменой шагов
+
+example
+
+```bash
+curl -X PATCH http://localhost:3000/api/v1/projects/<PROJECT_ID>/test-cases/<TEST_CASE_ID> \
+  -H "Authorization: Bearer st_demo_..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Updated title",
+    "steps": [
+      {
+        "stepNumber": 1,
+        "action": "Only new step",
+        "expectedResult": "Old steps removed"
+      }
+    ]
+  }'
+```
+
+```bash
+curl -X PATCH http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-cases/b9f69f6c-fd30-47ed-8923-48d02597ac07 \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Updated title",
+    "steps": [
+      {
+        "stepNumber": 1,
+        "action": "Only new step",
+        "expectedResult": "Old steps removed"
+      }
+    ]
+  }'
+```
+
+```json
+{
+  "id": "b9f69f6c-fd30-47ed-8923-48d02597ac07",
+  "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+  "suiteId": "2a19c143-a22e-46da-9357-eb07d0133ede",
+  "title": "Updated title",
+  "description": null,
+  "preconditions": null,
+  "externalId": "auth/login_valid",
+  "priority": "HIGH",
+  "createdById": "b2b4dc71-7caa-4663-994c-86821311c0a4",
+  "createdAt": "2026-09-15T11:09:33.899Z",
+  "updatedAt": "2026-09-15T11:17:29.353Z",
+  "steps": [
+    {
+      "id": "e7b426b6-fa07-47c4-b825-3ae5adb46fd1",
+      "testCaseId": "b9f69f6c-fd30-47ed-8923-48d02597ac07",
+      "stepNumber": 1,
+      "action": "Only new step",
+      "expectedResult": "Old steps removed",
+      "testData": null,
+      "createdAt": "2026-09-15T11:17:29.353Z",
+      "updatedAt": "2026-09-15T11:17:29.353Z"
+    }
+  ]
+}
+```
+
+## Список Test Cases с фильтром по Suite
+
+example
+
+```bash
+curl "http://localhost:3000/api/v1/projects/<PROJECT_ID>/test-cases?suiteId=<SUITE_ID>" \
+  -H "Authorization: Bearer st_demo_..."
+```
+
+```bash
+curl "http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-cases?suiteId=2a19c143-a22e-46da-9357-eb07d0133ede" \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
+```
+
+```json
+[
+  {
+    "id": "b9f69f6c-fd30-47ed-8923-48d02597ac07",
+    "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+    "suiteId": "2a19c143-a22e-46da-9357-eb07d0133ede",
+    "title": "Updated title",
+    "description": null,
+    "preconditions": null,
+    "externalId": "auth/login_valid",
+    "priority": "HIGH",
+    "createdById": "b2b4dc71-7caa-4663-994c-86821311c0a4",
+    "createdAt": "2026-09-15T11:09:33.899Z",
+    "updatedAt": "2026-09-15T11:17:29.353Z",
+    "steps": [
+      {
+        "id": "e7b426b6-fa07-47c4-b825-3ae5adb46fd1",
+        "testCaseId": "b9f69f6c-fd30-47ed-8923-48d02597ac07",
+        "stepNumber": 1,
+        "action": "Only new step",
+        "expectedResult": "Old steps removed",
+        "testData": null,
+        "createdAt": "2026-09-15T11:17:29.353Z",
+        "updatedAt": "2026-09-15T11:17:29.353Z"
+      }
+    ]
+  }
+]
+```
