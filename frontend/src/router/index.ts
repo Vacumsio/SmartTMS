@@ -23,29 +23,42 @@ const routes = [
         component: () => import('../views/ProjectsPage.vue'),
       },
       {
-        path: 'projects/:projectId/board',
-        name: 'Board',
-        component: () => import('../views/BoardPage.vue'),
-      },
-      {
-        path: 'projects/:projectId/tests',
-        name: 'TestManagement',
-        component: () => import('../views/TestManagementPage.vue'),
-      },
-      {
-        path: 'projects/:projectId/test-runs',
-        name: 'TestRuns',
-        component: () => import('../views/TestRunsPage.vue'),
-      },
-      {
-        path: 'projects/:projectId/test-runs/:runId',
-        name: 'TestRunDetails',
-        component: () => import('../views/TestRunDetailsPage.vue'),
-      },
-      {
-        path: 'projects/:projectId/integrations',
-        name: 'Integrations',
-        component: () => import('../views/IntegrationsPage.vue'),
+        path: 'projects/:projectId',
+        component: () => import('../components/ProjectLayout.vue'),
+        children: [
+          {
+            path: '',
+            redirect: (to) => ({
+              name: 'Board',
+              params: { projectId: to.params.projectId },
+            }),
+          },
+          {
+            path: 'board',
+            name: 'Board',
+            component: () => import('../views/BoardPage.vue'),
+          },
+          {
+            path: 'tests',
+            name: 'TestManagement',
+            component: () => import('../views/TestManagementPage.vue'),
+          },
+          {
+            path: 'test-runs',
+            name: 'TestRuns',
+            component: () => import('../views/TestRunsPage.vue'),
+          },
+          {
+            path: 'test-runs/:runId',
+            name: 'TestRunDetails',
+            component: () => import('../views/TestRunDetailsPage.vue'),
+          },
+          {
+            path: 'integrations',
+            name: 'Integrations',
+            component: () => import('../views/IntegrationsPage.vue'),
+          },
+        ],
       },
     ],
   },
