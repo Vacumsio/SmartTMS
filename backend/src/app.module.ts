@@ -10,6 +10,7 @@ import { TestSuitesModule } from './test-suites/test-suites.module';
 import { TestCasesModule } from './test-cases/test-cases.module';
 import { TestRunsModule } from './test-runs/test-runs.module';
 import { CiModule } from './ci/ci.module';
+import { EncryptionModule } from './common/encryption/encryption.module';
 
 @Module({
   imports: [
@@ -18,10 +19,12 @@ import { CiModule } from './ci/ci.module';
       validationSchema: Joi.object({
         DATABASE_URL: Joi.string().required(),
         TOKEN_HASH_SECRET: Joi.string().required(),
+        CI_OUTBOUND_ENCRYPTION_KEY: Joi.string().required(),
         PORT: Joi.number().default(3000),
         FRONTEND_URL: Joi.string().default('http://localhost:5173'),
       }),
     }),
+    EncryptionModule,
     PrismaModule,
     HealthModule,
     AuthModule,

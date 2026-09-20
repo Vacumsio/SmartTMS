@@ -6,8 +6,6 @@
 curl http://localhost:3000/api/v1/health
 ```
 
-Ожидаемый ответ
-
 ```json
 {
   "status": "ok",
@@ -22,8 +20,6 @@ curl http://localhost:3000/api/v1/health
 ```
 curl http://localhost:3000/api/v1/auth/me
 ```
-
-Ожидаемый ответ
 
 ```json
 {
@@ -44,8 +40,6 @@ curl -X POST http://localhost:3000/api/v1/api-tokens \
   -d "{\"name\": \"My New Local Token\"}"
 ```
 
-Ожидаемый ответ
-
 ```json
 {
   "id": "5cff65c3-67af-4ab6-bd68-fd5ddedc15f5",
@@ -61,8 +55,6 @@ curl -X POST http://localhost:3000/api/v1/api-tokens \
 curl http://localhost:3000/api/v1/auth/me -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
 ```
 
-Ожидаемый ответ
-
 ```json
 {
   "id": "4479a7f5-f1d3-47e5-bb66-7d76b03b783f",
@@ -76,8 +68,6 @@ curl http://localhost:3000/api/v1/auth/me -H "Authorization: Bearer st_demo_wfiw
 ```
 curl http://localhost:3000/api/v1/api-tokens -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
 ```
-
-Ожидаемый ответ
 
 ```json
 [
@@ -108,8 +98,6 @@ curl http://localhost:3000/api/v1/api-tokens -H "Authorization: Bearer st_demo_w
 curl.exe -X DELETE http://localhost:3000/api/v1/api-tokens/<UUID_TOKEN_ID> -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
 ```
 
-Ожидаемый ответ
-
 ```json
 [
   {
@@ -130,8 +118,6 @@ curl -X POST http://localhost:3000/api/v1/projects -H "Authorization: Bearer st_
 
 ```
 
-Ожидаемый ответ
-
 ```json
 {
   "id": "uuid",
@@ -151,8 +137,6 @@ curl -X POST http://localhost:3000/api/v1/projects -H "Authorization: Bearer st_
 curl -X POST http://localhost:3000/api/v1/projects -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh" -H "Content-Type: application/json" -d "{\"name\": \"Demo CI Project\", \"key\": \"CIPROJ\", \"description\": \"For CI tests\"}"
 ```
 
-Ожидаемый ответ
-
 ```json
 {
   "id": "8db37f49-6831-4a92-af37-3cf7eef80803",
@@ -171,8 +155,6 @@ curl -X POST http://localhost:3000/api/v1/projects -H "Authorization: Bearer st_
 ```
 curl http://localhost:3000/api/v1/projects -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
 ```
-
-Ожидаемый ответ
 
 ```json
 [
@@ -212,8 +194,6 @@ curl http://localhost:3000/api/v1/projects -H "Authorization: Bearer st_demo_wfi
 curl http://localhost:3000/api/v1/projects/<PROJECT_ID> -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
 ```
 
-Ожидаемый ответ
-
 ```json
 {
   "id": "c1ce574a-12c7-4b3b-9e6f-6e2accc332a4",
@@ -231,8 +211,6 @@ curl http://localhost:3000/api/v1/projects/<PROJECT_ID> -H "Authorization: Beare
 ```
 curl -X PATCH http://localhost:3000/api/v1/projects/<PROJECT_ID>  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"  -H "Content-Type: application/json"  -d "{\"name\": \"Updated Project Name\"}"
 ```
-
-Ожидаемый ответ
 
 ```json
 {
@@ -267,8 +245,6 @@ curl -X POST http://localhost:3000/api/v1/projects/<PROJECT_ID>/tasks \
   -d '{"title": "Implement login page", "description": "Create Vue component", "priority": "HIGH"}'
 ```
 
-Ожидаемый ответ
-
 ```json
 {
   "id": "6efd8aaa-05f4-4870-b257-ee875f509170",
@@ -291,8 +267,6 @@ curl -X POST http://localhost:3000/api/v1/projects/<PROJECT_ID>/tasks \
 curl http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/tasks \
   -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
 ```
-
-Ожидаемый ответ
 
 ```json
 [
@@ -325,8 +299,6 @@ curl http://localhost:3000/api/v1/projects/<PROJECT_ID>/tasks/<TASK_ID> \
 curl http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/tasks/6efd8aaa-05f4-4870-b257-ee875f509170 \
   -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
 ```
-
-Ожидаемый ответ
 
 ```json
 {
@@ -362,8 +334,6 @@ curl -X PATCH http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7
   -d '{"title": "Implement login page with validation", "priority": "CRITICAL"}'
 ```
 
-Ожидаемый ответ
-
 ```json
 {
   "id": "6efd8aaa-05f4-4870-b257-ee875f509170",
@@ -397,8 +367,6 @@ curl -X PATCH http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7
   -H "Content-Type: application/json" \
   -d '{"status": "IN_PROGRESS", "sortOrder": 1000}'
 ```
-
-Ожидаемый ответ
 
 ```json
 {
@@ -666,7 +634,7 @@ curl -X POST http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7e
 
 ## Попытка создать дубликат external_id (негативный сценарий)
 
-### Отправь тот же запрос ещё раз с тем же externalId. Ожидаемый ответ: 409 Conflict.
+### Отправь тот же запрос ещё раз с тем же externalId. : 409 Conflict.
 
 ```bash
 curl -X POST http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-cases \
@@ -1174,6 +1142,328 @@ curl -X DELETE http://localhost:3000/api/v1/projects/<PROJECT_ID>/test-runs/<TES
 
 ```bash
 curl -X DELETE http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/test-runs/22f17a85-ef4f-4fd9-a0c8-65d3d5849cbe \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
+```
+
+```json
+{ "success": true }
+```
+
+# Проверка CI
+
+Используй ключ проекта DEMO и сохранённый inbound CI token (ci_demo_...).
+
+## Успешный запрос
+
+Убедись, что в проекте DEMO есть тест-кейсы с external_id, например auth/login_valid, auth/login_invalid, projects/create_project, ci/inbound_accepts_results, ci/outbound_triggers_pipeline.
+
+example
+
+```bash
+curl -X POST http://localhost:3000/api/v1/ci/inbound/DEMO/results \
+  -H "X-CI-Token: ci_demo_GNidL5KLTLVSHzSmS7bAcd-3cwBUI7qB" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "source": "gitlab",
+    "pipeline_id": "12345",
+    "job_id": "67890",
+    "started_at": "2026-08-11T10:00:00Z",
+    "finished_at": "2026-08-11T10:05:00Z",
+    "results": [
+      {
+        "external_test_id": "auth/login_valid",
+        "status": "PASSED",
+        "duration_ms": 150
+      },
+      {
+        "external_test_id": "auth/login_invalid",
+        "status": "FAILED",
+        "duration_ms": 210,
+        "error_message": "Expected 401 but got 500"
+      },
+      {
+        "external_test_id": "projects/create_project",
+        "status": "SKIPPED"
+      }
+    ]
+  }'
+```
+
+```json
+{
+  "test_run_id": "82de2014-0936-4dfa-a1e7-934d344ee571",
+  "total": 3,
+  "matched": 3,
+  "unresolved": 0,
+  "counts": {
+    "total": 3,
+    "passed": 0,
+    "failed": 0,
+    "blocked": 0,
+    "skipped": 0,
+    "retest": 0
+  }
+}
+```
+
+## Повторная отправка того же запроса (идемпотентность)
+
+Отправь тот же запрос ещё раз. : тот же test_run_id, результаты заменены, дубликат не создан.
+
+## Невалидный токен
+
+example
+
+```bash
+curl -X POST http://localhost:3000/api/v1/ci/inbound/DEMO/results \
+  -H "X-CI-Token: wrong-token" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"source\": \"gitlab\",
+    \"pipeline_id\": \"12345\",
+    \"job_id\": \"67890\",
+    \"results\": [
+      {
+        \"external_test_id\": \"auth/login_valid\",
+        \"status\": \"PASSED\"
+      }
+    ]
+  }"
+```
+
+```json
+{
+  "statusCode": 401,
+  "timestamp": "2026-09-15T13:17:48.558Z",
+  "path": "/api/v1/ci/inbound/DEMO/results",
+  "method": "POST",
+  "message": "Invalid CI token"
+}
+```
+
+## Неразрешённый external_test_id
+
+```bash
+curl -X POST http://localhost:3000/api/v1/ci/inbound/DEMO/results \
+  -H "X-CI-Token: ci_demo_GNidL5KLTLVSHzSmS7bAcd-3cwBUI7qB" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "source": "gitlab",
+    "pipeline_id": "99999",
+    "job_id": "11111",
+    "results": [
+      {
+        "external_test_id": "nonexistent/test_case",
+        "status": "PASSED",
+        "duration_ms": 100
+      }
+    ]
+  }'
+```
+
+```json
+{
+  "statusCode": 422,
+  "timestamp": "2026-09-15T13:21:55.590Z",
+  "path": "/api/v1/ci/inbound/DEMO/results",
+  "method": "POST",
+  "message": "Unresolved external test IDs"
+}
+```
+
+## Дубликаты external_test_id
+
+```bash
+curl -X POST http://localhost:3000/api/v1/ci/inbound/DEMO/results \
+  -H "X-CI-Token: ci_demo_GNidL5KLTLVSHzSmS7bAcd-3cwBUI7qB" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "source": "gitlab",
+    "pipeline_id": "88888",
+    "job_id": "22222",
+    "results": [
+      {
+        "external_test_id": "auth/login_valid",
+        "status": "PASSED",
+        "duration_ms": 150
+      },
+      {
+        "external_test_id": "auth/login_valid",
+        "status": "FAILED",
+        "duration_ms": 200,
+        "error_message": "Duplicate entry"
+      }
+    ]
+  }'
+```
+
+```json
+{
+  "statusCode": 400,
+  "timestamp": "2026-09-15T13:23:22.126Z",
+  "path": "/api/v1/ci/inbound/DEMO/results",
+  "method": "POST",
+  "message": "Duplicate external_test_id in results array"
+}
+```
+
+# Проверка CI Outbound
+
+## Создание интеграции
+
+```bash
+curl -X POST "http://localhost:3000/api/v1/projects/<PROJECT_ID>/ci-integrations" \
+  -H "Authorization: Bearer st_demo_..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "GitLab CI Trigger",
+    "baseUrl": "https://gitlab.example.com/api/v4/projects/123/trigger/pipeline",
+    "pipelineReference": "main",
+    "token": "glpat-xxxxxx",
+    "enabled": true
+  }'
+```
+
+```bash
+curl -X POST "http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/ci-integrations" \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "GitLab CI Trigger",
+    "baseUrl": "https://gitlab.example.com/api/v4/projects/123/trigger/pipeline",
+    "pipelineReference": "main",
+    "token": "glpat-xxxxxx",
+    "enabled": true
+  }'
+```
+
+```json
+{
+  "id": "20634418-ab52-49ec-a892-3d080765dfac",
+  "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+  "name": "GitLab CI Trigger",
+  "provider": "generic",
+  "baseUrl": "https://gitlab.example.com/api/v4/projects/123/trigger/pipeline",
+  "pipelineReference": "main",
+  "enabled": true,
+  "createdAt": "2026-09-20T13:53:21.997Z",
+  "updatedAt": "2026-09-20T13:53:21.997Z",
+  "hasToken": true
+}
+```
+
+## Список интеграций
+
+```bash
+curl "http://localhost:3000/api/v1/projects/<PROJECT_ID>/ci-integrations" \
+  -H "Authorization: Bearer st_demo_..."
+```
+
+```bash
+curl "http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/ci-integrations" \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
+```
+
+```json
+[
+  {
+    "id": "20634418-ab52-49ec-a892-3d080765dfac",
+    "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+    "name": "GitLab CI Trigger",
+    "provider": "generic",
+    "baseUrl": "https://gitlab.example.com/api/v4/projects/123/trigger/pipeline",
+    "pipelineReference": "main",
+    "enabled": true,
+    "createdAt": "2026-09-20T13:53:21.997Z",
+    "updatedAt": "2026-09-20T13:53:21.997Z",
+    "hasToken": true
+  }
+]
+```
+
+## Получение интеграции по id
+
+```bash
+curl "http://localhost:3000/api/v1/projects/<PROJECT_ID>/ci-integrations/<INTEGRATION_ID>" \
+  -H "Authorization: Bearer st_demo_..."
+```
+
+```bash
+curl "http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/ci-integrations/20634418-ab52-49ec-a892-3d080765dfac" \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
+```
+
+```json
+{
+  "id": "20634418-ab52-49ec-a892-3d080765dfac",
+  "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+  "name": "GitLab CI Trigger",
+  "provider": "generic",
+  "baseUrl": "https://gitlab.example.com/api/v4/projects/123/trigger/pipeline",
+  "pipelineReference": "main",
+  "enabled": true,
+  "createdAt": "2026-09-20T13:53:21.997Z",
+  "updatedAt": "2026-09-20T13:53:21.997Z",
+  "hasToken": true
+}
+```
+
+## Обновление интеграции (смена токена)
+
+```bash
+curl -X PATCH "http://localhost:3000/api/v1/projects/<PROJECT_ID>/ci-integrations/<INTEGRATION_ID>" \
+  -H "Authorization: Bearer st_demo_..." \
+  -H "Content-Type: application/json" \
+  -d '{"token": "new-secret-token","baseUrl": "https://webhook.site/f88037a3-2fbc-4cb5-9c51-0d847711b9a1"}'
+```
+
+```bash
+curl -X PATCH "http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/ci-integrations/20634418-ab52-49ec-a892-3d080765dfac" \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh" \
+  -H "Content-Type: application/json" \
+  -d '{"baseUrl": "https://webhook.site/f88037a3-2fbc-4cb5-9c51-0d847711b9a1"}'
+```
+
+```json
+{
+  "id": "20634418-ab52-49ec-a892-3d080765dfac",
+  "projectId": "8db37f49-6831-4a92-af37-3cf7eef80803",
+  "name": "GitLab CI Trigger",
+  "provider": "generic",
+  "baseUrl": "https://gitlab.example.com/api/v4/projects/123/trigger/pipeline",
+  "pipelineReference": "main",
+  "enabled": true,
+  "createdAt": "2026-09-20T13:53:21.997Z",
+  "updatedAt": "2026-09-20T13:57:37.582Z",
+  "hasToken": true
+}
+```
+
+## Запуск внешнего пайплайна(триггер)
+
+```bash
+curl -X POST "http://localhost:3000/api/v1/projects/<PROJECT_ID>/ci-integrations/<INTEGRATION_ID>/trigger" \
+  -H "Authorization: Bearer st_demo_..."
+```
+
+```bash
+curl -X POST "http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/ci-integrations/20634418-ab52-49ec-a892-3d080765dfac/trigger" \
+  -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
+```
+
+```json
+{ "success": true, "status": 200, "response": {} }
+```
+
+## Удаление интеграции
+
+```bash
+curl -X DELETE "http://localhost:3000/api/v1/projects/<PROJECT_ID>/ci-integrations/<INTEGRATION_ID>" \
+  -H "Authorization: Bearer st_demo_..."
+```
+
+```bash
+curl -X DELETE "http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3cf7eef80803/ci-integrations/20634418-ab52-49ec-a892-3d080765dfac" \
   -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
 ```
 
