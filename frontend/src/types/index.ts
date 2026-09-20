@@ -31,3 +31,82 @@ export interface Task {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface TestSuite {
+  id: string;
+  projectId: string;
+  parentId: string | null;
+  name: string;
+  description: string | null;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+  children?: TestSuite[];
+}
+
+export interface TestCaseStep {
+  id?: string;
+  stepNumber: number;
+  action: string;
+  expectedResult: string;
+  testData: string | null;
+}
+
+export interface TestCase {
+  id: string;
+  projectId: string;
+  suiteId: string | null;
+  title: string;
+  description: string | null;
+  preconditions: string | null;
+  externalId: string | null;
+  priority: TaskPriority | null;
+  createdById: string;
+  createdAt: string;
+  updatedAt: string;
+  steps: TestCaseStep[];
+}
+
+export interface TestRun {
+  id: string;
+  projectId: string;
+  name: string;
+  source: 'MANUAL' | 'CI';
+  status: 'CREATED' | 'RUNNING' | 'COMPLETED' | 'FAILED';
+  pipelineId: string | null;
+  jobId: string | null;
+  externalKey: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  createdById: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TestRunItem {
+  id: string;
+  testRunId: string;
+  testCaseId: string;
+  status: 'PASSED' | 'FAILED' | 'BLOCKED' | 'SKIPPED' | 'RETEST';
+  durationMs: number | null;
+  errorMessage: string | null;
+  externalTestId: string | null;
+  executedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  testCase?: { id: string; title: string; externalId: string | null };
+}
+
+export interface TestRunCounts {
+  total: number;
+  passed: number;
+  failed: number;
+  blocked: number;
+  skipped: number;
+  retest: number;
+}
+
+export interface TestRunWithDetails extends TestRun {
+  items: TestRunItem[];
+  counts: TestRunCounts;
+}

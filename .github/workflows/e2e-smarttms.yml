@@ -1,0 +1,57 @@
+name: Run tests and report to SmartTMS
+
+on:
+    workflow_dispatch:
+    push:
+        branches: [main]
+
+jobs:
+    test-and-report:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            # Здесь может быть установка зависимостей и запуск реальных тестов.
+            # Для демонстрации используем простой скрипт.
+
+            - name: Send results to SmartTMS
+              env:
+                  SMARTTMS_BASE_URL: ${{ secrets.SMARTTMS_BASE_URL }}
+                  SMARTTMS_INBOUND_TOKEN: ${{ secrets.SMARTTMS_INBOUND_TOKEN }}
+              run: |
+                  # Формируем результат.
+                  # В реальном проекте здесь будет парсинг вывода тест-фреймворка.
+                  cat <<EOF > results.json
+                  {
+                    "source": "github",
+                    "pipeline_id": "${{ github.run_id }}",
+                    "job_id": "${{ github.job }}",
+                    "started_at": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
+                    "finished_at": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
+                    "results": [
+                      {
+                        "external_test_id": "auth/login_valid",
+                        "status": "PASSED",
+                        "duration_ms": 120
+                      },
+                      {
+                        "external_test_id": "auth/login_invalid",
+                        "status": "FAILED",
+                        "duration_ms": 210,
+                        "error_message": "Expected 401 but got 500"
+                      },
+                      {
+                        "external_test_id": "projects/create_project",
+                        "status": "SKIPPED"
+                      }
+                    ]
+                  }
+                  EOF
+
+                  # Отправляем результаты в SmartTMS
+                  curl -X POST "$SMARTTMS_BASE_URL/api/v1/ci/inbound/DEMO/results" \
+                    -H "X-CI-Token: $SMARTTMS_INBOUND_TOKEN" \
+                    -H "Content-Type: application/json" \
+                    --data-binary @results.json
