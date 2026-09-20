@@ -1,0 +1,81 @@
+<template>
+  <div class="app-layout">
+    <header class="header">
+      <div class="header-left">
+        <h1>SmartTMS</h1>
+      </div>
+      <nav class="nav">
+        <router-link to="/projects">Projects</router-link>
+      </nav>
+      <div class="header-right">
+        <span v-if="authStore.user">{{ authStore.user.email }}</span>
+        <button @click="logout">Logout</button>
+      </div>
+    </header>
+    <main class="main">
+      <router-view />
+    </main>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { useRouter } from 'vue-router';
+import { useAuthStore } from '../stores/auth';
+
+const authStore = useAuthStore();
+const router = useRouter();
+
+function logout() {
+  authStore.clearToken();
+  router.push({ name: 'Token' });
+}
+</script>
+
+<style scoped>
+.app-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  height: 60px;
+  border-bottom: 1px solid #e0e0e0;
+  background: #fff;
+}
+
+.header-left h1 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.nav {
+  display: flex;
+  gap: 20px;
+}
+
+.nav a {
+  text-decoration: none;
+  color: #333;
+}
+
+.nav a.router-link-active {
+  font-weight: bold;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.main {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+}
+</style>
