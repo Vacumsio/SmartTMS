@@ -110,3 +110,22 @@ export interface TestRunWithDetails extends TestRun {
   items: TestRunItem[];
   counts: TestRunCounts;
 }
+
+export interface CiIntegration {
+  id: string;
+  projectId: string;
+  name: string;
+  provider: string;
+  baseUrl: string;
+  pipelineReference: string | null;
+  enabled: boolean;
+  hasToken: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TriggerResult {
+  success: boolean;
+  status: number;
+  response: unknown;
+}

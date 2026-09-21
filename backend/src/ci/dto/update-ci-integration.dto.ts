@@ -1,10 +1,4 @@
-import {
-  IsString,
-  IsOptional,
-  IsUrl,
-  IsBoolean,
-  MaxLength,
-} from 'class-validator';
+import { IsString, IsOptional, IsBoolean, MaxLength } from 'class-validator';
 
 export class UpdateCiIntegrationDto {
   @IsOptional()
@@ -13,7 +7,11 @@ export class UpdateCiIntegrationDto {
   name?: string;
 
   @IsOptional()
-  @IsUrl()
+  @IsString()
+  provider?: string; // <-- ДОЛЖНО БЫТЬ
+
+  @IsOptional()
+  @IsString()
   baseUrl?: string;
 
   @IsOptional()
@@ -21,7 +19,6 @@ export class UpdateCiIntegrationDto {
   @MaxLength(255)
   pipelineReference?: string;
 
-  // Если токен передан, он обновляется. Если не передан, остаётся старым.
   @IsOptional()
   @IsString()
   token?: string;

@@ -2,7 +2,6 @@ import {
   IsString,
   IsNotEmpty,
   IsOptional,
-  IsUrl,
   IsBoolean,
   MaxLength,
 } from 'class-validator';
@@ -17,7 +16,8 @@ export class CreateCiIntegrationDto {
   @IsString()
   provider?: string;
 
-  @IsUrl()
+  @IsString()
+  @IsNotEmpty()
   baseUrl: string;
 
   @IsOptional()

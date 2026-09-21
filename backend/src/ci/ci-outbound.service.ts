@@ -84,6 +84,7 @@ export class CiOutboundService {
 
     const data: any = {
       name: dto.name,
+      provider: dto.provider, // <-- ДОБАВЬ ЭТУ СТРОКУ
       baseUrl: dto.baseUrl,
       pipelineReference: dto.pipelineReference,
       enabled: dto.enabled,
@@ -146,18 +147,35 @@ export class CiOutboundService {
         `Triggering CI integration: ${integration.name} (${integration.baseUrl})`,
       );
 
-      const response = await fetch(integration.baseUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
+      // Формируем тело запроса в зависимости от провайдера
+      let body: any;
+      let headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+
+      if (integration.provider === 'github') {
+        // GitHub Actions ожидает { "ref": "branch" }
+        body = {
+          ref: integration.pipelineReference || 'main',
+        };
+        headers['Authorization'] = `Bearer ${token}`;
+        headers['Accept'] = 'application/vnd.github+json';
+        headers['X-GitHub-Api-Version'] = '2022-11-28';
+      } else {
+        // Generic provider
+        body = {
           project_key: projectId,
           pipeline_reference: integration.pipelineReference,
           triggered_by: user.email,
           triggered_at: new Date().toISOString(),
-        }),
+        };
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
+      const response = await fetch(integration.baseUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
         signal: controller.signal,
       });
 
