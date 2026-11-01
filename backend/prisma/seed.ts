@@ -226,6 +226,17 @@ async function main() {
     },
   });
 
+  const memberEmail = 'member@smarttms.local';
+
+  const memberUser = await prisma.user.upsert({
+    where: { email: memberEmail },
+    update: {},
+    create: {
+      email: memberEmail,
+      name: 'Demo Member',
+    },
+  });
+
   let demoApiToken: string | undefined;
 
   const existingApiToken = await prisma.apiToken.findFirst({
@@ -243,6 +254,27 @@ async function main() {
         userId: user.id,
         name: 'Demo API Token',
         tokenHash: hashToken(demoApiToken),
+      },
+    });
+  }
+
+  let demoMemberToken: string | undefined;
+
+  const existingMemberToken = await prisma.apiToken.findFirst({
+    where: {
+      userId: memberUser.id,
+      name: 'Demo Member Token',
+    },
+  });
+
+  if (!existingMemberToken) {
+    demoMemberToken = generateToken('st_member');
+
+    await prisma.apiToken.create({
+      data: {
+        userId: memberUser.id,
+        name: 'Demo Member Token',
+        tokenHash: hashToken(demoMemberToken),
       },
     });
   }
@@ -280,6 +312,21 @@ async function main() {
       projectId: project.id,
       userId: user.id,
       role: 'owner',
+    },
+  });
+
+  await prisma.projectMember.upsert({
+    where: {
+      projectId_userId: {
+        projectId: project.id,
+        userId: memberUser.id,
+      },
+    },
+    update: {},
+    create: {
+      projectId: project.id,
+      userId: memberUser.id,
+      role: 'member',
     },
   });
 
@@ -526,6 +573,13 @@ async function main() {
     console.log(
       'Demo inbound token already exists. Plaintext token is not shown.',
     );
+  }
+
+  if (demoMemberToken) {
+    console.log('');
+    console.log('Demo Member token:');
+    console.log(demoMemberToken);
+    console.log('Store it now. It will not be shown again.');
   }
 }
 

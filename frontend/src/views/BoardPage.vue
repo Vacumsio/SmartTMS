@@ -2,27 +2,36 @@
   <div>
     <div class="board-header">
       <h2>Kanban Board</h2>
-      <button class="btn-primary" @click="openCreateTask('TODO')">
+      <button
+        v-if="canEdit"
+        class="btn-primary"
+        @click="openCreateTask('TODO')"
+      >
         Create Task
       </button>
     </div>
 
-    <div v-if="loading" class="loading">Loading...</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
+    <div v-if="loadingMembers" class="loading">Loading...</div>
 
-    <div v-else class="board">
-      <TaskColumn
-        v-for="column in columns"
-        :key="column.status"
-        :title="column.title"
-        :status="column.status"
-        :tasks="tasksByStatus(column.status)"
-        @drop-task="handleDrop"
-        @create-task="openCreateTask"
-        @edit-task="openEditTask"
-        @delete-task="removeTask"
-      />
-    </div>
+    <template v-else>
+      <div v-if="tasksLoading" class="loading">Loading tasks...</div>
+      <div v-else-if="tasksError" class="error">{{ tasksError }}</div>
+
+      <div v-else class="board">
+        <TaskColumn
+          v-for="column in columns"
+          :key="column.status"
+          :title="column.title"
+          :status="column.status"
+          :tasks="tasksByStatus(column.status)"
+          :can-edit="canEdit"
+          @drop-task="handleDrop"
+          @create-task="openCreateTask"
+          @edit-task="openEditTask"
+          @delete-task="removeTask"
+        />
+      </div>
+    </template>
 
     <TaskFormModal
       v-if="showTaskModal"
@@ -38,6 +47,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useTasks } from '../composables/useTasks';
+import { useProjectMembers } from '../composables/useProjectMembers';
 import TaskColumn from '../components/TaskColumn.vue';
 import TaskFormModal from '../components/TaskFormModal.vue';
 import type { Task, TaskStatus } from '../types';
@@ -45,9 +55,20 @@ import type { Task, TaskStatus } from '../types';
 const route = useRoute();
 const projectId = computed(() => route.params.projectId as string);
 
-const { tasks, loading, error, fetchTasks, deleteTask, moveTask } = useTasks(
-  projectId.value,
-);
+const {
+  tasks,
+  loading: tasksLoading,
+  error: tasksError,
+  fetchTasks,
+  deleteTask,
+  moveTask,
+} = useTasks(projectId.value);
+
+const {
+  loading: loadingMembers,
+  canEdit,
+  fetchMembers,
+} = useProjectMembers(projectId.value);
 
 const showTaskModal = ref(false);
 const editingTask = ref<Task | null>(null);
@@ -60,6 +81,7 @@ const columns: { status: TaskStatus; title: string }[] = [
 ];
 
 onMounted(() => {
+  fetchMembers();
   fetchTasks();
 });
 

@@ -1470,3 +1470,49 @@ curl -X DELETE "http://localhost:3000/api/v1/projects/8db37f49-6831-4a92-af37-3c
 ```json
 { "success": true }
 ```
+
+# Получить список участников проекта
+
+curl http://localhost:3000/api/v1/projects/<PROJECT_ID>/members `
+-H "Authorization: Bearer st_demo_..."
+
+```bash
+curl.exe http://localhost:3000/api/v1/projects/332ee8b1-ee55-4e87-b665-356a2daf48e4/members -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh"
+```
+
+```json
+[
+  {
+    "id": "94b40b44-dc90-4800-a3c5-839014e1c6c4",
+    "projectId": "332ee8b1-ee55-4e87-b665-356a2daf48e4",
+    "userId": "b2b4dc71-7caa-4663-994c-86821311c0a4",
+    "role": "owner",
+    "createdAt": "2026-09-07T13:19:48.374Z",
+    "user": {
+      "id": "b2b4dc71-7caa-4663-994c-86821311c0a4",
+      "email": "demo@smarttms.local",
+      "name": "Demo User"
+    }
+  }
+]
+```
+
+# Добавить участника (нужен id второго пользователя)
+
+curl -X POST http://localhost:3000/api/v1/projects/<PROJECT_ID>/members `  -H "Authorization: Bearer st_demo_..."`
+-H "Content-Type: application/json" `
+-d "{\"userId\": \"<USER_ID>\", \"role\": \"viewer\"}"
+
+```bash
+curl.exe -X POST http://localhost:3000/api/v1/projects/332ee8b1-ee55-4e87-b665-356a2daf48e4/members -H "Authorization: Bearer st_demo_wfiwuItbkemoJEUGZsPLamokPSWnBiYh" -H "Content-Type: application/json" -d "{\`"userId\`": \`"b2b4dc71-7caa-4663-994c-86821311c0a4\`", \`"role\`": \`"viewer\`"}"
+```
+
+```json
+{
+  "statusCode": 409,
+  "timestamp": "2026-11-01T15:11:22.088Z",
+  "path": "/api/v1/projects/332ee8b1-ee55-4e87-b665-356a2daf48e4/members",
+  "method": "POST",
+  "message": "User is already a member of this project"
+}
+```

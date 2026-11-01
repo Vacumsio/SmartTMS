@@ -9,6 +9,7 @@
       </nav>
       <div class="header-right">
         <span v-if="authStore.user">{{ authStore.user.email }}</span>
+        <span v-else class="loading-user">Loading...</span>
         <button @click="logout">Logout</button>
       </div>
     </header>
@@ -19,11 +20,18 @@
 </template>
 
 <script setup lang="ts">
+import { onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
 
 const authStore = useAuthStore();
 const router = useRouter();
+
+onMounted(async () => {
+  if (authStore.token && !authStore.user) {
+    await authStore.fetchUser();
+  }
+});
 
 function logout() {
   authStore.clearToken();
@@ -71,6 +79,11 @@ function logout() {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.loading-user {
+  color: #999;
+  font-size: 13px;
 }
 
 .main {

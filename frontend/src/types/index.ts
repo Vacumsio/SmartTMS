@@ -4,6 +4,21 @@ export interface User {
   name: string;
 }
 
+export type ProjectRole = 'viewer' | 'member' | 'owner';
+
+export interface ProjectMember {
+  id: string;
+  projectId: string;
+  userId: string;
+  role: ProjectRole;
+  createdAt: string;
+  user: {
+    id: string;
+    email: string;
+    name: string;
+  };
+}
+
 export interface Project {
   id: string;
   name: string;

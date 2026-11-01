@@ -2,7 +2,13 @@
   <div class="column" @dragover.prevent @drop="onDrop">
     <div class="column-header">
       <h3>{{ title }} ({{ tasks.length }})</h3>
-      <button class="add-btn" @click="$emit('create-task', status)">+</button>
+      <button
+        v-if="canEdit"
+        class="add-btn"
+        @click="$emit('create-task', status)"
+      >
+        +
+      </button>
     </div>
 
     <div class="column-body" @dragover.prevent>
@@ -10,6 +16,7 @@
         v-for="task in tasks"
         :key="task.id"
         :task="task"
+        :can-edit="canEdit"
         @dragstart="onDragStart(task, $event)"
         @edit="$emit('edit-task', $event)"
         @delete="$emit('delete-task', $event)"
@@ -28,6 +35,7 @@ const props = defineProps<{
   title: string;
   status: TaskStatus;
   tasks: Task[];
+  canEdit: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -46,6 +54,8 @@ function onDragStart(task: Task, event: DragEvent) {
 
 function onDrop(event: DragEvent) {
   event.preventDefault();
+
+  if (!props.canEdit) return;
 
   const taskId = event.dataTransfer?.getData('text/plain');
   if (!taskId) return;

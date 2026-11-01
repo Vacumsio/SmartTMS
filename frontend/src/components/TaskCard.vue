@@ -2,7 +2,7 @@
   <div
     class="task-card"
     :class="`priority-${task.priority.toLowerCase()}`"
-    draggable="true"
+    :draggable="canEdit"
     @dragstart="$emit('dragstart', $event)"
   >
     <div class="task-title">{{ task.title }}</div>
@@ -14,7 +14,7 @@
     <div class="task-footer">
       <span class="priority-badge">{{ task.priority }}</span>
 
-      <div class="task-actions">
+      <div v-if="canEdit" class="task-actions">
         <button @click.stop="$emit('edit', task)">Edit</button>
         <button class="danger" @click.stop="$emit('delete', task)">
           Delete
@@ -27,7 +27,10 @@
 <script setup lang="ts">
 import type { Task } from '../types';
 
-defineProps<{ task: Task }>();
+defineProps<{
+  task: Task;
+  canEdit: boolean;
+}>();
 
 defineEmits<{
   (e: 'dragstart', event: DragEvent): void;

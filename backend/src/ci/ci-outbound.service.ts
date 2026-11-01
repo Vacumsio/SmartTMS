@@ -23,7 +23,11 @@ export class CiOutboundService {
   ) {}
 
   async create(user: User, projectId: string, dto: CreateCiIntegrationDto) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'member',
+    );
 
     const tokenEncrypted = this.encryption.encrypt(dto.token);
 
@@ -44,7 +48,11 @@ export class CiOutboundService {
   }
 
   async findAll(user: User, projectId: string) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'viewer',
+    );
 
     const integrations = await this.prisma.ciIntegration.findMany({
       where: { projectId },
@@ -58,7 +66,11 @@ export class CiOutboundService {
   }
 
   async findOne(user: User, projectId: string, integrationId: string) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'viewer',
+    );
 
     const integration = await this.prisma.ciIntegration.findFirst({
       where: { id: integrationId, projectId },
@@ -78,7 +90,11 @@ export class CiOutboundService {
     integrationId: string,
     dto: UpdateCiIntegrationDto,
   ) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'member',
+    );
 
     await this.findOne(user, projectId, integrationId);
 
@@ -104,7 +120,11 @@ export class CiOutboundService {
   }
 
   async remove(user: User, projectId: string, integrationId: string) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'member',
+    );
 
     await this.findOne(user, projectId, integrationId);
 
@@ -114,7 +134,11 @@ export class CiOutboundService {
   }
 
   async trigger(user: User, projectId: string, integrationId: string) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'member',
+    );
 
     const integration = await this.prisma.ciIntegration.findFirst({
       where: { id: integrationId, projectId },

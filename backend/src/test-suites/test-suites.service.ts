@@ -63,7 +63,11 @@ export class TestSuitesService {
   }
 
   async create(user: User, projectId: string, dto: CreateTestSuiteDto) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'member',
+    );
 
     if (dto.parentId) {
       const parent = await this.prisma.testSuite.findFirst({
@@ -86,7 +90,11 @@ export class TestSuitesService {
   }
 
   async findAll(user: User, projectId: string) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'viewer',
+    );
 
     const suites = await this.prisma.testSuite.findMany({
       where: { projectId },
@@ -97,7 +105,11 @@ export class TestSuitesService {
   }
 
   async findOne(user: User, projectId: string, suiteId: string) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'viewer',
+    );
 
     const suite = await this.prisma.testSuite.findFirst({
       where: { id: suiteId, projectId },
@@ -116,7 +128,11 @@ export class TestSuitesService {
     suiteId: string,
     dto: UpdateTestSuiteDto,
   ) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'member',
+    );
 
     await this.findOne(user, projectId, suiteId);
 
@@ -145,7 +161,11 @@ export class TestSuitesService {
   }
 
   async remove(user: User, projectId: string, suiteId: string) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'member',
+    );
 
     await this.findOne(user, projectId, suiteId);
 

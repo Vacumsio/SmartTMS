@@ -11,6 +11,7 @@ import { TestCasesModule } from './test-cases/test-cases.module';
 import { TestRunsModule } from './test-runs/test-runs.module';
 import { CiModule } from './ci/ci.module';
 import { EncryptionModule } from './common/encryption/encryption.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { EncryptionModule } from './common/encryption/encryption.module';
     TestCasesModule,
     TestRunsModule,
     CiModule,
+    UsersModule,
   ],
 })
 export class AppModule {}

@@ -12,6 +12,7 @@ import { generatePlaintextToken } from '../common/utils/token.util';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import type { User } from '@prisma/client';
+import { ProjectRole, hasMinRole } from './project-role.enum';
 
 @Injectable()
 export class ProjectsService {
@@ -24,17 +25,16 @@ export class ProjectsService {
     for (;;) {
       const key = randomBytes(4).toString('hex').toUpperCase();
       const existing = await this.prisma.project.findUnique({ where: { key } });
-
       if (!existing) {
         return key;
       }
     }
   }
 
-  async validateProjectMembership(
+  async validateProjectRole(
     userId: string,
     projectId: string,
-    requiredRole?: string,
+    minRole: ProjectRole = 'viewer',
   ) {
     const project = await this.prisma.project.findUnique({
       where: { id: projectId },
@@ -57,11 +57,29 @@ export class ProjectsService {
       throw new ForbiddenException('You do not have access to this project');
     }
 
-    if (requiredRole && member.role !== requiredRole) {
-      throw new ForbiddenException('Insufficient permissions');
+    if (!hasMinRole(member.role as ProjectRole, minRole)) {
+      throw new ForbiddenException(
+        `Insufficient permissions. Required role: ${minRole}, your role: ${member.role}`,
+      );
     }
 
     return project;
+  }
+
+  // Оставляем для обратной совместимости
+  async validateProjectMembership(
+    userId: string,
+    projectId: string,
+    requiredRole?: string,
+  ) {
+    if (requiredRole) {
+      return this.validateProjectRole(
+        userId,
+        projectId,
+        requiredRole as ProjectRole,
+      );
+    }
+    return this.validateProjectRole(userId, projectId, 'viewer');
   }
 
   async create(user: User, dto: CreateProjectDto) {
@@ -96,10 +114,8 @@ export class ProjectsService {
       },
     });
 
-    // Убираем чувствительные поля из ответа
     const { inboundTokenHash: _, ...result } = project;
 
-    // Возвращаем plaintext-токен ТОЛЬКО один раз
     return {
       ...result,
       inboundToken,
@@ -120,13 +136,17 @@ export class ProjectsService {
   }
 
   async findOne(user: User, projectId: string) {
-    const project = await this.validateProjectMembership(user.id, projectId);
+    const project = await this.validateProjectRole(
+      user.id,
+      projectId,
+      'viewer',
+    );
     const { inboundTokenHash, ...result } = project;
     return result;
   }
 
   async update(user: User, projectId: string, dto: UpdateProjectDto) {
-    await this.validateProjectMembership(user.id, projectId, 'owner');
+    await this.validateProjectRole(user.id, projectId, 'member');
 
     const updated = await this.prisma.project.update({
       where: { id: projectId },
@@ -141,7 +161,7 @@ export class ProjectsService {
   }
 
   async remove(user: User, projectId: string) {
-    await this.validateProjectMembership(user.id, projectId, 'owner');
+    await this.validateProjectRole(user.id, projectId, 'owner');
 
     await this.prisma.project.delete({ where: { id: projectId } });
 

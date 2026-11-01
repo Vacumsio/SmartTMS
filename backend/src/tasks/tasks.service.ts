@@ -21,12 +21,15 @@ export class TasksService {
       where: { projectId, status },
       orderBy: { sortOrder: 'desc' },
     });
-
     return (lastTask?.sortOrder ?? 0) + 1000;
   }
 
   async create(user: User, projectId: string, dto: CreateTaskDto) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'member',
+    );
 
     const status = dto.status ?? TaskStatus.TODO;
     const sortOrder =
@@ -47,7 +50,11 @@ export class TasksService {
   }
 
   async findAll(user: User, projectId: string) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'viewer',
+    );
 
     return this.prisma.task.findMany({
       where: { projectId },
@@ -56,7 +63,11 @@ export class TasksService {
   }
 
   async findOne(user: User, projectId: string, taskId: string) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'viewer',
+    );
 
     const task = await this.prisma.task.findFirst({
       where: { id: taskId, projectId },
@@ -75,7 +86,11 @@ export class TasksService {
     taskId: string,
     dto: UpdateTaskDto,
   ) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'member',
+    );
 
     await this.findOne(user, projectId, taskId);
 
@@ -93,7 +108,11 @@ export class TasksService {
   }
 
   async move(user: User, projectId: string, taskId: string, dto: MoveTaskDto) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'member',
+    );
 
     await this.findOne(user, projectId, taskId);
 
@@ -107,7 +126,11 @@ export class TasksService {
   }
 
   async remove(user: User, projectId: string, taskId: string) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'member',
+    );
 
     await this.findOne(user, projectId, taskId);
 

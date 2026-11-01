@@ -71,7 +71,11 @@ export class TestRunsService {
   }
 
   async create(user: User, projectId: string, dto: CreateTestRunDto) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'member',
+    );
 
     if (dto.items && dto.items.length > 0) {
       const testCaseIds = dto.items.map((item) => item.testCaseId);
@@ -110,7 +114,11 @@ export class TestRunsService {
   }
 
   async findAll(user: User, projectId: string) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'viewer',
+    );
 
     return this.prisma.testRun.findMany({
       where: { projectId },
@@ -119,7 +127,11 @@ export class TestRunsService {
   }
 
   async findOne(user: User, projectId: string, testRunId: string) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'viewer',
+    );
 
     const testRun = await this.prisma.testRun.findFirst({
       where: { id: testRunId, projectId },
@@ -157,7 +169,11 @@ export class TestRunsService {
     testRunId: string,
     dto: UpdateTestRunDto,
   ) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'member',
+    );
 
     await this.findOne(user, projectId, testRunId);
 
@@ -173,7 +189,11 @@ export class TestRunsService {
   }
 
   async remove(user: User, projectId: string, testRunId: string) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'member',
+    );
 
     await this.findOne(user, projectId, testRunId);
 
@@ -188,7 +208,11 @@ export class TestRunsService {
     testRunId: string,
     dto: AddTestRunResultDto,
   ) {
-    await this.projectsService.validateProjectMembership(user.id, projectId);
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'member',
+    );
 
     const testRun = await this.findOne(user, projectId, testRunId);
 
