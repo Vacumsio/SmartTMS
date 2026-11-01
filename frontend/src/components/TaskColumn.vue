@@ -1,13 +1,20 @@
 <template>
   <div class="column" @dragover.prevent @drop="onDrop">
-    <h3>{{ title }} ({{ tasks.length }})</h3>
+    <div class="column-header">
+      <h3>{{ title }} ({{ tasks.length }})</h3>
+      <button class="add-btn" @click="$emit('create-task', status)">+</button>
+    </div>
+
     <div class="column-body" @dragover.prevent>
       <TaskCard
         v-for="task in tasks"
         :key="task.id"
         :task="task"
         @dragstart="onDragStart(task, $event)"
+        @edit="$emit('edit-task', $event)"
+        @delete="$emit('delete-task', $event)"
       />
+
       <div v-if="tasks.length === 0" class="empty">Drop tasks here</div>
     </div>
   </div>
@@ -25,6 +32,9 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'drop-task', taskId: string, status: TaskStatus, sortOrder: number): void;
+  (e: 'create-task', status: TaskStatus): void;
+  (e: 'edit-task', task: Task): void;
+  (e: 'delete-task', task: Task): void;
 }>();
 
 function onDragStart(task: Task, event: DragEvent) {
@@ -44,6 +54,7 @@ function onDrop(event: DragEvent) {
     props.tasks.length > 0
       ? Math.max(...props.tasks.map((t) => t.sortOrder))
       : 0;
+
   const newSortOrder = maxSortOrder + 1000;
 
   emit('drop-task', taskId, props.status, newSortOrder);
@@ -58,11 +69,31 @@ function onDrop(event: DragEvent) {
   min-height: 300px;
 }
 
-.column h3 {
-  margin: 0 0 12px;
+.column-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.column-header h3 {
+  margin: 0;
   font-size: 14px;
   text-transform: uppercase;
   color: #666;
+}
+
+.add-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 4px;
+  background: #e0e0e0;
+  cursor: pointer;
+}
+
+.add-btn:hover {
+  background: #d0d0d0;
 }
 
 .column-body {

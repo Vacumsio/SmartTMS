@@ -1,7 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import type { RouteRecordRaw } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
 
-const routes = [
+const routes: RouteRecordRaw[] = [
   {
     path: '/token',
     name: 'Token',
@@ -28,7 +29,7 @@ const routes = [
         children: [
           {
             path: '',
-            redirect: (to) => ({
+            redirect: (to: any) => ({
               name: 'Board',
               params: { projectId: to.params.projectId },
             }),
@@ -69,7 +70,7 @@ const router = createRouter({
   routes,
 });
 
-router.beforeEach((to, from, next) => {
+router.beforeEach((to, _from, next) => {
   const authStore = useAuthStore();
 
   if (to.meta.requiresAuth !== false && !authStore.isAuthenticated) {

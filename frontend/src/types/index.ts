@@ -67,12 +67,21 @@ export interface TestCase {
   steps: TestCaseStep[];
 }
 
+export type TestRunSource = 'MANUAL' | 'CI';
+export type TestRunStatus = 'CREATED' | 'RUNNING' | 'COMPLETED' | 'FAILED';
+export type TestResultStatus =
+  | 'PASSED'
+  | 'FAILED'
+  | 'BLOCKED'
+  | 'SKIPPED'
+  | 'RETEST';
+
 export interface TestRun {
   id: string;
   projectId: string;
   name: string;
-  source: 'MANUAL' | 'CI';
-  status: 'CREATED' | 'RUNNING' | 'COMPLETED' | 'FAILED';
+  source: TestRunSource;
+  status: TestRunStatus;
   pipelineId: string | null;
   jobId: string | null;
   externalKey: string | null;
@@ -87,14 +96,18 @@ export interface TestRunItem {
   id: string;
   testRunId: string;
   testCaseId: string;
-  status: 'PASSED' | 'FAILED' | 'BLOCKED' | 'SKIPPED' | 'RETEST';
+  status: TestResultStatus;
   durationMs: number | null;
   errorMessage: string | null;
   externalTestId: string | null;
   executedAt: string | null;
   createdAt: string;
   updatedAt: string;
-  testCase?: { id: string; title: string; externalId: string | null };
+  testCase?: {
+    id: string;
+    title: string;
+    externalId: string | null;
+  };
 }
 
 export interface TestRunCounts {

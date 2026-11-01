@@ -2,21 +2,26 @@
   <div class="modal-overlay" @click.self="$emit('close')">
     <div class="modal">
       <h3>Create Project</h3>
+
       <form @submit.prevent="submit">
         <div class="form-group">
           <label>Name *</label>
           <input v-model="form.name" required />
         </div>
+
         <div class="form-group">
           <label>Key (optional)</label>
           <input v-model="form.key" placeholder="e.g. SMART" />
           <small>Leave empty to auto-generate</small>
         </div>
+
         <div class="form-group">
           <label>Description</label>
           <textarea v-model="form.description" rows="3"></textarea>
         </div>
+
         <div v-if="error" class="error">{{ error }}</div>
+
         <div class="modal-actions">
           <button type="button" @click="$emit('close')">Cancel</button>
           <button type="submit" :disabled="loading">
@@ -39,13 +44,20 @@ const emit = defineEmits<{
 }>();
 
 const { createProject } = useProjects();
-const form = reactive({ name: '', key: '', description: '' });
+
+const form = reactive({
+  name: '',
+  key: '',
+  description: '',
+});
+
 const loading = ref(false);
 const error = ref('');
 
 async function submit() {
   loading.value = true;
   error.value = '';
+
   try {
     const project = await createProject({
       name: form.name,

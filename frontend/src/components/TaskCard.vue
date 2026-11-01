@@ -6,8 +6,20 @@
     @dragstart="$emit('dragstart', $event)"
   >
     <div class="task-title">{{ task.title }}</div>
-    <div class="task-meta">
+
+    <div v-if="task.description" class="task-description">
+      {{ task.description }}
+    </div>
+
+    <div class="task-footer">
       <span class="priority-badge">{{ task.priority }}</span>
+
+      <div class="task-actions">
+        <button @click.stop="$emit('edit', task)">Edit</button>
+        <button class="danger" @click.stop="$emit('delete', task)">
+          Delete
+        </button>
+      </div>
     </div>
   </div>
 </template>
@@ -16,8 +28,11 @@
 import type { Task } from '../types';
 
 defineProps<{ task: Task }>();
+
 defineEmits<{
   (e: 'dragstart', event: DragEvent): void;
+  (e: 'edit', task: Task): void;
+  (e: 'delete', task: Task): void;
 }>();
 </script>
 
@@ -40,9 +55,17 @@ defineEmits<{
   margin-bottom: 8px;
 }
 
-.task-meta {
+.task-description {
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 8px;
+  white-space: pre-wrap;
+}
+
+.task-footer {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .priority-badge {
@@ -50,6 +73,24 @@ defineEmits<{
   padding: 2px 6px;
   border-radius: 3px;
   background: #eee;
+}
+
+.task-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.task-actions button {
+  background: none;
+  border: none;
+  color: #007bff;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0;
+}
+
+.task-actions button.danger {
+  color: #dc3545;
 }
 
 .priority-low {

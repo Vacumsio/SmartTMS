@@ -10,6 +10,7 @@ export function useProjects() {
   async function fetchProjects() {
     loading.value = true;
     error.value = null;
+
     try {
       projects.value = await api.get<Project[]>('/projects');
     } catch (e: any) {
@@ -25,6 +26,7 @@ export function useProjects() {
     description?: string;
   }) {
     error.value = null;
+
     try {
       const project = await api.post<Project>('/projects', data);
       projects.value.unshift(project);
@@ -35,5 +37,44 @@ export function useProjects() {
     }
   }
 
-  return { projects, loading, error, fetchProjects, createProject };
+  async function updateProject(
+    projectId: string,
+    data: {
+      name?: string;
+      description?: string;
+    },
+  ) {
+    error.value = null;
+
+    try {
+      const updated = await api.patch<Project>(`/projects/${projectId}`, data);
+      await fetchProjects();
+      return updated;
+    } catch (e: any) {
+      error.value = e.message;
+      throw e;
+    }
+  }
+
+  async function deleteProject(projectId: string) {
+    error.value = null;
+
+    try {
+      await api.delete(`/projects/${projectId}`);
+      projects.value = projects.value.filter((p) => p.id !== projectId);
+    } catch (e: any) {
+      error.value = e.message;
+      throw e;
+    }
+  }
+
+  return {
+    projects,
+    loading,
+    error,
+    fetchProjects,
+    createProject,
+    updateProject,
+    deleteProject,
+  };
 }
