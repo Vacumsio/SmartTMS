@@ -1,10 +1,22 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { MoveTaskDto } from './dto/move-task.dto';
-import { TaskStatus, Priority, User } from '@prisma/client';
+import { TaskStatus, Priority, TaskType } from '@prisma/client';
+import type { User } from '@prisma/client';
+
+const TASK_TYPE_RANK: Record<TaskType, number> = {
+  [TaskType.EPIC]: 0,
+  [TaskType.STORY]: 1,
+  [TaskType.TASK]: 2,
+  [TaskType.SUBTASK]: 3,
+};
 
 @Injectable()
 export class TasksService {
@@ -21,7 +33,119 @@ export class TasksService {
       where: { projectId, status },
       orderBy: { sortOrder: 'desc' },
     });
+
     return (lastTask?.sortOrder ?? 0) + 1000;
+  }
+
+  private async getTaskInProject(projectId: string, taskId: string) {
+    const task = await this.prisma.task.findFirst({
+      where: {
+        id: taskId,
+        projectId,
+      },
+    });
+
+    if (!task) {
+      throw new NotFoundException('Task not found');
+    }
+
+    return task;
+  }
+
+  private async assertParentAllowed(
+    projectId: string,
+    parentId: string,
+    childType: TaskType,
+    childId?: string,
+  ) {
+    if (childId && childId === parentId) {
+      throw new BadRequestException('Task cannot be its own parent');
+    }
+
+    const parent = await this.prisma.task.findFirst({
+      where: {
+        id: parentId,
+        projectId,
+      },
+    });
+
+    if (!parent) {
+      throw new NotFoundException('Parent task not found in this project');
+    }
+
+    const parentRank = TASK_TYPE_RANK[parent.taskType];
+    const childRank = TASK_TYPE_RANK[childType];
+
+    // Родитель должен быть на уровень выше (ранг меньше на 1)
+    if (parentRank !== childRank - 1) {
+      throw new BadRequestException(
+        `Invalid hierarchy: ${parent.taskType} cannot be parent of ${childType}. ` +
+          `Expected parent type: ${this.getExpectedParentType(childType)}`,
+      );
+    }
+
+    if (childId) {
+      await this.assertNoCycle(childId, parentId);
+    }
+  }
+
+  private getExpectedParentType(childType: TaskType): string {
+    switch (childType) {
+      case TaskType.STORY:
+        return 'EPIC';
+      case TaskType.TASK:
+        return 'STORY';
+      case TaskType.SUBTASK:
+        return 'TASK';
+      case TaskType.EPIC:
+        return 'None (Epic cannot have parent)';
+      default:
+        return 'Unknown';
+    }
+  }
+
+  private async assertNoCycle(taskId: string, newParentId: string) {
+    let currentId: string | null = newParentId;
+
+    while (currentId) {
+      if (currentId === taskId) {
+        throw new BadRequestException(
+          'Parent change creates a hierarchy cycle',
+        );
+      }
+
+      const current = await this.prisma.task.findUnique({
+        where: { id: currentId },
+        select: { parentId: true },
+      });
+
+      currentId = current?.parentId ?? null;
+    }
+  }
+
+  private async assertChildrenCompatible(taskId: string, newType: TaskType) {
+    const children = await this.prisma.task.findMany({
+      where: { parentId: taskId },
+      select: {
+        id: true,
+        title: true,
+        taskType: true,
+      },
+    });
+
+    const newRank = TASK_TYPE_RANK[newType];
+
+    for (const child of children) {
+      const childRank = TASK_TYPE_RANK[child.taskType];
+
+      // Ребёнок должен быть ровно на один уровень ниже
+      if (childRank !== newRank + 1) {
+        throw new BadRequestException(
+          `Cannot change task type to ${newType} because child "${child.title}" ` +
+            `has type ${child.taskType}, which violates strict hierarchy`,
+        );
+      }
+    }
   }
 
   async create(user: User, projectId: string, dto: CreateTaskDto) {
@@ -31,13 +155,21 @@ export class TasksService {
       'member',
     );
 
+    const taskType = dto.taskType ?? TaskType.TASK;
     const status = dto.status ?? TaskStatus.TODO;
+
+    if (dto.parentId) {
+      await this.assertParentAllowed(projectId, dto.parentId, taskType);
+    }
+
     const sortOrder =
       dto.sortOrder ?? (await this.getNextSortOrder(projectId, status));
 
-    return this.prisma.task.create({
+    const created = await this.prisma.task.create({
       data: {
         projectId,
+        parentId: dto.parentId,
+        taskType,
         title: dto.title,
         description: dto.description,
         status,
@@ -47,6 +179,8 @@ export class TasksService {
         sortOrder,
       },
     });
+
+    return this.findOne(user, projectId, created.id);
   }
 
   async findAll(user: User, projectId: string) {
@@ -59,6 +193,21 @@ export class TasksService {
     return this.prisma.task.findMany({
       where: { projectId },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      include: {
+        parent: {
+          select: {
+            id: true,
+            title: true,
+            taskType: true,
+            status: true,
+          },
+        },
+        _count: {
+          select: {
+            children: true,
+          },
+        },
+      },
     });
   }
 
@@ -70,7 +219,60 @@ export class TasksService {
     );
 
     const task = await this.prisma.task.findFirst({
-      where: { id: taskId, projectId },
+      where: {
+        id: taskId,
+        projectId,
+      },
+      include: {
+        parent: {
+          select: {
+            id: true,
+            title: true,
+            taskType: true,
+            status: true,
+          },
+        },
+        children: {
+          select: {
+            id: true,
+            title: true,
+            taskType: true,
+            status: true,
+            priority: true,
+            sortOrder: true,
+          },
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        },
+        outgoingLinks: {
+          include: {
+            targetTask: {
+              select: {
+                id: true,
+                title: true,
+                taskType: true,
+                status: true,
+              },
+            },
+          },
+        },
+        incomingLinks: {
+          include: {
+            sourceTask: {
+              select: {
+                id: true,
+                title: true,
+                taskType: true,
+                status: true,
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            children: true,
+          },
+        },
+      },
     });
 
     if (!task) {
@@ -92,7 +294,32 @@ export class TasksService {
       'member',
     );
 
-    await this.findOne(user, projectId, taskId);
+    const existing = await this.getTaskInProject(projectId, taskId);
+
+    const typeChanged =
+      dto.taskType !== undefined && dto.taskType !== existing.taskType;
+
+    const parentChanged =
+      dto.parentId !== undefined && dto.parentId !== existing.parentId;
+
+    const nextType = dto.taskType ?? existing.taskType;
+    const nextParentId =
+      dto.parentId !== undefined ? dto.parentId : existing.parentId;
+
+    if (typeChanged || parentChanged) {
+      if (nextParentId) {
+        await this.assertParentAllowed(
+          projectId,
+          nextParentId,
+          nextType,
+          taskId,
+        );
+      }
+
+      if (typeChanged) {
+        await this.assertChildrenCompatible(taskId, nextType);
+      }
+    }
 
     return this.prisma.task.update({
       where: { id: taskId },
@@ -101,8 +328,25 @@ export class TasksService {
         description: dto.description,
         status: dto.status,
         priority: dto.priority,
+        taskType: dto.taskType,
+        parentId: dto.parentId,
         assigneeId: dto.assigneeId,
         sortOrder: dto.sortOrder,
+      },
+      include: {
+        parent: {
+          select: {
+            id: true,
+            title: true,
+            taskType: true,
+            status: true,
+          },
+        },
+        _count: {
+          select: {
+            children: true,
+          },
+        },
       },
     });
   }
@@ -114,13 +358,28 @@ export class TasksService {
       'member',
     );
 
-    await this.findOne(user, projectId, taskId);
+    await this.getTaskInProject(projectId, taskId);
 
     return this.prisma.task.update({
       where: { id: taskId },
       data: {
         status: dto.status,
         sortOrder: dto.sortOrder,
+      },
+      include: {
+        parent: {
+          select: {
+            id: true,
+            title: true,
+            taskType: true,
+            status: true,
+          },
+        },
+        _count: {
+          select: {
+            children: true,
+          },
+        },
       },
     });
   }
@@ -132,9 +391,21 @@ export class TasksService {
       'member',
     );
 
-    await this.findOne(user, projectId, taskId);
+    await this.getTaskInProject(projectId, taskId);
 
-    await this.prisma.task.delete({ where: { id: taskId } });
+    try {
+      await this.prisma.task.delete({
+        where: { id: taskId },
+      });
+    } catch (error: any) {
+      if (error?.code === 'P2003') {
+        throw new BadRequestException(
+          'Cannot delete task because it has child tasks. Move or delete children first.',
+        );
+      }
+
+      throw error;
+    }
 
     return { success: true };
   }

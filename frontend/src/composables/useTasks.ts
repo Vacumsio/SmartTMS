@@ -1,12 +1,14 @@
 import { ref } from 'vue';
 import { api } from '../api/client';
-import type { Task, TaskPriority, TaskStatus } from '../types';
+import type { Task, TaskPriority, TaskStatus, TaskType } from '../types';
 
 export interface CreateTaskPayload {
   title: string;
   description?: string;
   status?: TaskStatus;
   priority?: TaskPriority;
+  taskType?: TaskType;
+  parentId?: string;
   sortOrder?: number;
 }
 
@@ -15,6 +17,8 @@ export interface UpdateTaskPayload {
   description?: string;
   status?: TaskStatus;
   priority?: TaskPriority;
+  taskType?: TaskType;
+  parentId?: string | null;
   sortOrder?: number;
 }
 

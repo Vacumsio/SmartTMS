@@ -7,7 +7,7 @@ import {
   Min,
   MaxLength,
 } from 'class-validator';
-import { TaskStatus, Priority } from '@prisma/client';
+import { TaskStatus, Priority, TaskType } from '@prisma/client';
 
 export class UpdateTaskDto {
   @IsOptional()
@@ -26,6 +26,14 @@ export class UpdateTaskDto {
   @IsOptional()
   @IsEnum(Priority)
   priority?: Priority;
+
+  @IsOptional()
+  @IsEnum(TaskType)
+  taskType?: TaskType;
+
+  @IsOptional()
+  @IsUUID()
+  parentId?: string | null;
 
   @IsOptional()
   @IsUUID()

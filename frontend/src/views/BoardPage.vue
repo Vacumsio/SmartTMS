@@ -11,11 +11,10 @@
       </button>
     </div>
 
-    <div v-if="loadingMembers" class="loading">Loading...</div>
+    <div v-if="loadingMembers || tasksLoading" class="loading">Loading...</div>
 
     <template v-else>
-      <div v-if="tasksLoading" class="loading">Loading tasks...</div>
-      <div v-else-if="tasksError" class="error">{{ tasksError }}</div>
+      <div v-if="tasksError" class="error">{{ tasksError }}</div>
 
       <div v-else class="board">
         <TaskColumn
@@ -29,6 +28,7 @@
           @create-task="openCreateTask"
           @edit-task="openEditTask"
           @delete-task="removeTask"
+          @links-task="openLinksModal"
         />
       </div>
     </template>
@@ -37,8 +37,18 @@
       v-if="showTaskModal"
       :task="editingTask"
       :default-status="defaultTaskStatus"
+      :all-tasks="tasks"
       @close="closeTaskModal"
       @saved="onTaskSaved"
+    />
+
+    <TaskLinksModal
+      v-if="linksTask"
+      :task="linksTask"
+      :all-tasks="tasks"
+      :can-edit="canEdit"
+      @close="linksTask = null"
+      @updated="fetchTasks"
     />
   </div>
 </template>
@@ -50,6 +60,7 @@ import { useTasks } from '../composables/useTasks';
 import { useProjectMembers } from '../composables/useProjectMembers';
 import TaskColumn from '../components/TaskColumn.vue';
 import TaskFormModal from '../components/TaskFormModal.vue';
+import TaskLinksModal from '../components/TaskLinksModal.vue';
 import type { Task, TaskStatus } from '../types';
 
 const route = useRoute();
@@ -73,6 +84,7 @@ const {
 const showTaskModal = ref(false);
 const editingTask = ref<Task | null>(null);
 const defaultTaskStatus = ref<TaskStatus>('TODO');
+const linksTask = ref<Task | null>(null);
 
 const columns: { status: TaskStatus; title: string }[] = [
   { status: 'TODO', title: 'To Do' },
@@ -101,6 +113,10 @@ function openEditTask(task: Task) {
   editingTask.value = task;
   defaultTaskStatus.value = task.status;
   showTaskModal.value = true;
+}
+
+function openLinksModal(task: Task) {
+  linksTask.value = task;
 }
 
 function closeTaskModal() {

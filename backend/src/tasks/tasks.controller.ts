@@ -10,14 +10,19 @@ import {
 } from '@nestjs/common';
 import type { User } from '@prisma/client';
 import { TasksService } from './tasks.service';
+import { TaskLinksService } from './task-links.service';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { MoveTaskDto } from './dto/move-task.dto';
+import { CreateTaskLinkDto } from './dto/create-task-link.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @Controller('projects/:projectId/tasks')
 export class TasksController {
-  constructor(private readonly tasksService: TasksService) {}
+  constructor(
+    private readonly tasksService: TasksService,
+    private readonly taskLinksService: TaskLinksService,
+  ) {}
 
   @Post()
   create(
@@ -72,5 +77,34 @@ export class TasksController {
     @Param('id', ParseUUIDPipe) taskId: string,
   ) {
     return this.tasksService.remove(user, projectId, taskId);
+  }
+
+  @Post(':id/links')
+  createLink(
+    @CurrentUser() user: User,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('id', ParseUUIDPipe) taskId: string,
+    @Body() dto: CreateTaskLinkDto,
+  ) {
+    return this.taskLinksService.create(user, projectId, taskId, dto);
+  }
+
+  @Get(':id/links')
+  findLinks(
+    @CurrentUser() user: User,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('id', ParseUUIDPipe) taskId: string,
+  ) {
+    return this.taskLinksService.findAll(user, projectId, taskId);
+  }
+
+  @Delete(':id/links/:linkId')
+  removeLink(
+    @CurrentUser() user: User,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('id', ParseUUIDPipe) taskId: string,
+    @Param('linkId', ParseUUIDPipe) linkId: string,
+  ) {
+    return this.taskLinksService.remove(user, projectId, taskId, linkId);
   }
 }

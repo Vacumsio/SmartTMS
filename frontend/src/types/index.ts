@@ -32,10 +32,26 @@ export interface Project {
 
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE';
 export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type TaskType = 'EPIC' | 'STORY' | 'TASK' | 'SUBTASK';
+export type TaskLinkType =
+  | 'BLOCKS'
+  | 'RELATES_TO'
+  | 'DUPLICATES'
+  | 'DEPENDS_ON';
+
+export interface TaskSummary {
+  id: string;
+  title: string;
+  taskType: TaskType;
+  status: TaskStatus;
+  priority?: TaskPriority;
+}
 
 export interface Task {
   id: string;
   projectId: string;
+  parentId: string | null;
+  taskType: TaskType;
   title: string;
   description: string | null;
   status: TaskStatus;
@@ -45,6 +61,19 @@ export interface Task {
   sortOrder: number;
   createdAt: string;
   updatedAt: string;
+  parent?: TaskSummary | null;
+  children?: TaskSummary[];
+  _count?: {
+    children: number;
+  };
+}
+
+export interface TaskLink {
+  id: string;
+  type: TaskLinkType;
+  direction: 'outgoing' | 'incoming';
+  createdAt: string;
+  relatedTask: TaskSummary;
 }
 
 export interface TestSuite {

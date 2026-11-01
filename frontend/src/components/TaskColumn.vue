@@ -20,6 +20,7 @@
         @dragstart="onDragStart(task, $event)"
         @edit="$emit('edit-task', $event)"
         @delete="$emit('delete-task', $event)"
+        @links="$emit('links-task', $event)"
       />
 
       <div v-if="tasks.length === 0" class="empty">Drop tasks here</div>
@@ -43,6 +44,7 @@ const emit = defineEmits<{
   (e: 'create-task', status: TaskStatus): void;
   (e: 'edit-task', task: Task): void;
   (e: 'delete-task', task: Task): void;
+  (e: 'links-task', task: Task): void;
 }>();
 
 function onDragStart(task: Task, event: DragEvent) {
