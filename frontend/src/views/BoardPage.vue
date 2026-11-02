@@ -7,12 +7,15 @@
         <select v-model="sprintFilter" class="sprint-filter">
           <option value="backlog">Backlog</option>
           <option
-            v-for="sprint in availableSprints"
+            v-for="sprint in allSprints"
             :key="sprint.id"
             :value="sprint.id"
           >
             {{ sprint.name }}
             <template v-if="sprint.status === 'ACTIVE'">(Active)</template>
+            <template v-else-if="sprint.status === 'COMPLETED'"
+              >(Completed)</template
+            >
           </option>
         </select>
 
@@ -43,9 +46,9 @@
           :title="column.title"
           :status="column.status"
           :tasks="tasksByStatus(column.status)"
-          :can-edit="canEdit"
+          :can-edit="canEdit && !isViewingCompletedSprint"
           :sprint-filter="sprintFilter"
-          :available-sprints="availableSprints"
+          :available-sprints="editableSprints"
           @drop-task="handleDrop"
           @create-task="openCreateTask"
           @edit-task="openEditTask"
@@ -71,7 +74,7 @@
       v-if="linksTask"
       :task="linksTask"
       :all-tasks="tasks"
-      :can-edit="canEdit"
+      :can-edit="canEdit && !isViewingCompletedSprint"
       @close="linksTask = null"
       @updated="fetchTasks"
     />
@@ -121,12 +124,21 @@ const defaultTaskStatus = ref<TaskStatus>('TODO');
 const linksTask = ref<Task | null>(null);
 const sprintFilter = ref<string>('backlog');
 
-const availableSprints = computed(() => {
+const allSprints = computed(() => sprints.value);
+
+const editableSprints = computed(() => {
   return sprints.value.filter((s) => s.status !== 'COMPLETED');
 });
 
+const isViewingCompletedSprint = computed(() => {
+  const sprint = sprints.value.find((s) => s.id === sprintFilter.value);
+  return sprint?.status === 'COMPLETED';
+});
+
 const currentSprintFilter = computed(() => {
-  return sprintFilter.value === 'backlog' ? null : sprintFilter.value;
+  if (sprintFilter.value === 'backlog') return null;
+  if (isViewingCompletedSprint.value) return null;
+  return sprintFilter.value;
 });
 
 const columns: { status: TaskStatus; title: string }[] = [
@@ -156,12 +168,14 @@ function tasksByStatus(status: TaskStatus) {
 }
 
 function openCreateTask(status: TaskStatus) {
+  if (isViewingCompletedSprint.value) return;
   editingTask.value = null;
   defaultTaskStatus.value = status;
   showTaskModal.value = true;
 }
 
 function openEditTask(task: Task) {
+  if (isViewingCompletedSprint.value) return;
   editingTask.value = task;
   defaultTaskStatus.value = task.status;
   showTaskModal.value = true;
@@ -182,6 +196,7 @@ async function onTaskSaved() {
 }
 
 async function removeTask(task: Task) {
+  if (isViewingCompletedSprint.value) return;
   if (!confirm(`Delete task "${task.title}"?`)) return;
 
   try {
@@ -196,6 +211,8 @@ async function handleDrop(
   newStatus: TaskStatus,
   newSortOrder: number,
 ) {
+  if (isViewingCompletedSprint.value) return;
+
   try {
     await moveTask(taskId, newStatus, newSortOrder);
   } catch (e: any) {

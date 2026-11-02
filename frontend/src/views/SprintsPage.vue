@@ -21,7 +21,7 @@
         class="sprint-card"
         :class="sprint.status.toLowerCase()"
       >
-        <div class="sprint-info">
+        <div class="sprint-info" @click="viewSprint(sprint)">
           <div class="sprint-name">
             {{ sprint.name }}
             <span class="status-badge" :class="sprint.status.toLowerCase()">
@@ -43,6 +43,10 @@
         </div>
 
         <div class="sprint-actions">
+          <button class="btn-link" @click.stop="viewSprint(sprint)">
+            View
+          </button>
+
           <button
             v-if="canEdit && sprint.status === 'PLANNED'"
             class="btn-success"
@@ -89,13 +93,14 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useSprints } from '../composables/useSprints';
 import { useProjectMembers } from '../composables/useProjectMembers';
 import SprintFormModal from '../components/SprintFormModal.vue';
 import type { Sprint } from '../types';
 
 const route = useRoute();
+const router = useRouter();
 const projectId = computed(() => route.params.projectId as string);
 
 const {
@@ -120,6 +125,16 @@ const editingSprint = ref<Sprint | null>(null);
 onMounted(async () => {
   await Promise.all([fetchMembers(), fetchSprints()]);
 });
+
+function viewSprint(sprint: Sprint) {
+  router.push({
+    name: 'SprintDetails',
+    params: {
+      projectId: projectId.value,
+      sprintId: sprint.id,
+    },
+  });
+}
 
 function openCreateModal() {
   editingSprint.value = null;
@@ -255,12 +270,26 @@ function formatDate(dateStr: string) {
   border-width: 2px;
 }
 
+.sprint-card.completed {
+  opacity: 0.8;
+}
+
+.sprint-info {
+  cursor: pointer;
+  flex: 1;
+}
+
+.sprint-info:hover .sprint-name {
+  color: #007bff;
+}
+
 .sprint-name {
   font-weight: 600;
   margin-bottom: 4px;
   display: flex;
   align-items: center;
   gap: 8px;
+  transition: color 0.2s;
 }
 
 .sprint-goal {
