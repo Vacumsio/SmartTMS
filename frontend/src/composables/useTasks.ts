@@ -9,6 +9,7 @@ export interface CreateTaskPayload {
   priority?: TaskPriority;
   taskType?: TaskType;
   parentId?: string;
+  sprintId?: string;
   sortOrder?: number;
 }
 
@@ -19,6 +20,7 @@ export interface UpdateTaskPayload {
   priority?: TaskPriority;
   taskType?: TaskType;
   parentId?: string | null;
+  sprintId?: string | null;
   sortOrder?: number;
 }
 
@@ -106,6 +108,37 @@ export function useTasks(projectId: string) {
     }
   }
 
+  async function addToSprint(taskId: string, sprintId: string) {
+    error.value = null;
+
+    try {
+      const task = await api.post<Task>(
+        `/projects/${projectId}/tasks/${taskId}/sprint`,
+        { sprintId },
+      );
+      await fetchTasks();
+      return task;
+    } catch (e: any) {
+      error.value = e.message;
+      throw e;
+    }
+  }
+
+  async function removeFromSprint(taskId: string) {
+    error.value = null;
+
+    try {
+      const task = await api.delete<Task>(
+        `/projects/${projectId}/tasks/${taskId}/sprint`,
+      );
+      await fetchTasks();
+      return task;
+    } catch (e: any) {
+      error.value = e.message;
+      throw e;
+    }
+  }
+
   return {
     tasks,
     loading,
@@ -115,5 +148,7 @@ export function useTasks(projectId: string) {
     updateTask,
     deleteTask,
     moveTask,
+    addToSprint,
+    removeFromSprint,
   };
 }

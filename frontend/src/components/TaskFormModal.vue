@@ -83,6 +83,7 @@ import type { Task, TaskPriority, TaskStatus, TaskType } from '../types';
 const props = defineProps<{
   task: Task | null;
   defaultStatus: TaskStatus;
+  defaultSprintId: string | null;
   allTasks: Task[];
 }>();
 
@@ -130,6 +131,7 @@ async function submit() {
       priority: form.priority,
       taskType: form.taskType,
       parentId: form.parentId || undefined,
+      sprintId: props.defaultSprintId || undefined,
     };
 
     if (props.task) {

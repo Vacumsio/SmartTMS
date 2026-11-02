@@ -39,6 +39,24 @@ export type TaskLinkType =
   | 'DUPLICATES'
   | 'DEPENDS_ON';
 
+export type SprintStatus = 'PLANNED' | 'ACTIVE' | 'COMPLETED';
+
+export interface Sprint {
+  id: string;
+  projectId: string;
+  name: string;
+  goal: string | null;
+  status: SprintStatus;
+  startDate: string | null;
+  endDate: string | null;
+  createdAt: string;
+  updatedAt: string;
+  tasks?: Task[];
+  _count?: {
+    tasks: number;
+  };
+}
+
 export interface TaskSummary {
   id: string;
   title: string;
@@ -50,6 +68,7 @@ export interface TaskSummary {
 export interface Task {
   id: string;
   projectId: string;
+  sprintId: string | null;
   parentId: string | null;
   taskType: TaskType;
   title: string;
@@ -63,6 +82,7 @@ export interface Task {
   updatedAt: string;
   parent?: TaskSummary | null;
   children?: TaskSummary[];
+  sprint?: Sprint | null;
   _count?: {
     children: number;
   };

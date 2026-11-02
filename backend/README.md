@@ -44,6 +44,12 @@ $ npm run start:dev
 $ npm run start:prod
 ```
 
+## Open prisma studio
+
+```bash
+npx prisma studio
+```
+
 ## Run tests
 
 ```bash

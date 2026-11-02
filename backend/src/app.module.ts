@@ -6,6 +6,7 @@ import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
 import { ProjectsModule } from './projects/projects.module';
 import { TasksModule } from './tasks/tasks.module';
+import { SprintsModule } from './sprints/sprints.module';
 import { TestSuitesModule } from './test-suites/test-suites.module';
 import { TestCasesModule } from './test-cases/test-cases.module';
 import { TestRunsModule } from './test-runs/test-runs.module';
@@ -29,13 +30,14 @@ import { UsersModule } from './users/users.module';
     PrismaModule,
     HealthModule,
     AuthModule,
+    UsersModule,
     ProjectsModule,
     TasksModule,
+    SprintsModule,
     TestSuitesModule,
     TestCasesModule,
     TestRunsModule,
     CiModule,
-    UsersModule,
   ],
 })
 export class AppModule {}

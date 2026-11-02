@@ -2,16 +2,36 @@
   <div>
     <div class="board-header">
       <h2>Kanban Board</h2>
-      <button
-        v-if="canEdit"
-        class="btn-primary"
-        @click="openCreateTask('TODO')"
-      >
-        Create Task
-      </button>
+
+      <div class="board-controls">
+        <select v-model="sprintFilter" class="sprint-filter">
+          <option value="backlog">Backlog</option>
+          <option
+            v-for="sprint in availableSprints"
+            :key="sprint.id"
+            :value="sprint.id"
+          >
+            {{ sprint.name }}
+            <template v-if="sprint.status === 'ACTIVE'">(Active)</template>
+          </option>
+        </select>
+
+        <button
+          v-if="canEdit"
+          class="btn-primary"
+          @click="openCreateTask('TODO')"
+        >
+          Create Task
+        </button>
+      </div>
     </div>
 
-    <div v-if="loadingMembers || tasksLoading" class="loading">Loading...</div>
+    <div
+      v-if="loadingMembers || tasksLoading || sprintsLoading"
+      class="loading"
+    >
+      Loading...
+    </div>
 
     <template v-else>
       <div v-if="tasksError" class="error">{{ tasksError }}</div>
@@ -24,11 +44,15 @@
           :status="column.status"
           :tasks="tasksByStatus(column.status)"
           :can-edit="canEdit"
+          :sprint-filter="sprintFilter"
+          :available-sprints="availableSprints"
           @drop-task="handleDrop"
           @create-task="openCreateTask"
           @edit-task="openEditTask"
           @delete-task="removeTask"
           @links-task="openLinksModal"
+          @add-to-sprint="addTaskToSprint"
+          @remove-from-sprint="removeTaskFromSprint"
         />
       </div>
     </template>
@@ -37,6 +61,7 @@
       v-if="showTaskModal"
       :task="editingTask"
       :default-status="defaultTaskStatus"
+      :default-sprint-id="currentSprintFilter"
       :all-tasks="tasks"
       @close="closeTaskModal"
       @saved="onTaskSaved"
@@ -57,6 +82,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useTasks } from '../composables/useTasks';
+import { useSprints } from '../composables/useSprints';
 import { useProjectMembers } from '../composables/useProjectMembers';
 import TaskColumn from '../components/TaskColumn.vue';
 import TaskFormModal from '../components/TaskFormModal.vue';
@@ -73,7 +99,15 @@ const {
   fetchTasks,
   deleteTask,
   moveTask,
+  addToSprint,
+  removeFromSprint,
 } = useTasks(projectId.value);
+
+const {
+  sprints,
+  loading: sprintsLoading,
+  fetchSprints,
+} = useSprints(projectId.value);
 
 const {
   loading: loadingMembers,
@@ -85,6 +119,15 @@ const showTaskModal = ref(false);
 const editingTask = ref<Task | null>(null);
 const defaultTaskStatus = ref<TaskStatus>('TODO');
 const linksTask = ref<Task | null>(null);
+const sprintFilter = ref<string>('backlog');
+
+const availableSprints = computed(() => {
+  return sprints.value.filter((s) => s.status !== 'COMPLETED');
+});
+
+const currentSprintFilter = computed(() => {
+  return sprintFilter.value === 'backlog' ? null : sprintFilter.value;
+});
 
 const columns: { status: TaskStatus; title: string }[] = [
   { status: 'TODO', title: 'To Do' },
@@ -94,12 +137,21 @@ const columns: { status: TaskStatus; title: string }[] = [
 
 onMounted(() => {
   fetchMembers();
+  fetchSprints();
   fetchTasks();
 });
 
 function tasksByStatus(status: TaskStatus) {
   return tasks.value
-    .filter((t) => t.status === status)
+    .filter((t) => {
+      if (t.status !== status) return false;
+
+      if (sprintFilter.value === 'backlog') {
+        return t.sprintId === null;
+      }
+
+      return t.sprintId === sprintFilter.value;
+    })
     .sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
@@ -151,6 +203,22 @@ async function handleDrop(
     await fetchTasks();
   }
 }
+
+async function addTaskToSprint(taskId: string, sprintId: string) {
+  try {
+    await addToSprint(taskId, sprintId);
+  } catch (e: any) {
+    alert(e.message);
+  }
+}
+
+async function removeTaskFromSprint(taskId: string) {
+  try {
+    await removeFromSprint(taskId);
+  } catch (e: any) {
+    alert(e.message);
+  }
+}
 </script>
 
 <style scoped>
@@ -159,6 +227,18 @@ async function handleDrop(
   justify-content: space-between;
   align-items: center;
   margin-bottom: 16px;
+}
+
+.board-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.sprint-filter {
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
 }
 
 .btn-primary {

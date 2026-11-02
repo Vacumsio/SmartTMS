@@ -15,6 +15,7 @@ import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { MoveTaskDto } from './dto/move-task.dto';
 import { CreateTaskLinkDto } from './dto/create-task-link.dto';
+import { AddTaskToSprintDto } from '../sprints/dto/add-task-to-sprint.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @Controller('projects/:projectId/tasks')
@@ -106,5 +107,24 @@ export class TasksController {
     @Param('linkId', ParseUUIDPipe) linkId: string,
   ) {
     return this.taskLinksService.remove(user, projectId, taskId, linkId);
+  }
+
+  @Post(':id/sprint')
+  addToSprint(
+    @CurrentUser() user: User,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('id', ParseUUIDPipe) taskId: string,
+    @Body() dto: AddTaskToSprintDto,
+  ) {
+    return this.tasksService.addToSprint(user, projectId, taskId, dto);
+  }
+
+  @Delete(':id/sprint')
+  removeFromSprint(
+    @CurrentUser() user: User,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('id', ParseUUIDPipe) taskId: string,
+  ) {
+    return this.tasksService.removeFromSprint(user, projectId, taskId);
   }
 }

@@ -2,6 +2,7 @@
   <div class="project-layout">
     <div class="project-nav">
       <router-link :to="{ name: 'Board' }">Board</router-link>
+      <router-link :to="{ name: 'Sprints' }">Sprints</router-link>
       <router-link :to="{ name: 'TestManagement' }">Tests</router-link>
       <router-link :to="{ name: 'TestRuns' }">Test Runs</router-link>
       <router-link :to="{ name: 'Integrations' }">Integrations</router-link>

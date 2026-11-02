@@ -1,4 +1,4 @@
-import { ref, computed, watch } from 'vue';
+import { ref, computed } from 'vue';
 import { api } from '../api/client';
 import { useAuthStore } from '../stores/auth';
 import type { ProjectMember, ProjectRole } from '../types';

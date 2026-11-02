@@ -17,10 +17,16 @@
         :key="task.id"
         :task="task"
         :can-edit="canEdit"
+        :sprint-filter="sprintFilter"
+        :available-sprints="availableSprints"
         @dragstart="onDragStart(task, $event)"
         @edit="$emit('edit-task', $event)"
         @delete="$emit('delete-task', $event)"
         @links="$emit('links-task', $event)"
+        @add-to-sprint="
+          (taskId, sprintId) => $emit('add-to-sprint', taskId, sprintId)
+        "
+        @remove-from-sprint="$emit('remove-from-sprint', $event)"
       />
 
       <div v-if="tasks.length === 0" class="empty">Drop tasks here</div>
@@ -29,7 +35,7 @@
 </template>
 
 <script setup lang="ts">
-import type { Task, TaskStatus } from '../types';
+import type { Task, TaskStatus, Sprint } from '../types';
 import TaskCard from './TaskCard.vue';
 
 const props = defineProps<{
@@ -37,6 +43,8 @@ const props = defineProps<{
   status: TaskStatus;
   tasks: Task[];
   canEdit: boolean;
+  sprintFilter: string;
+  availableSprints: Sprint[];
 }>();
 
 const emit = defineEmits<{
@@ -45,6 +53,8 @@ const emit = defineEmits<{
   (e: 'edit-task', task: Task): void;
   (e: 'delete-task', task: Task): void;
   (e: 'links-task', task: Task): void;
+  (e: 'add-to-sprint', taskId: string, sprintId: string): void;
+  (e: 'remove-from-sprint', taskId: string): void;
 }>();
 
 function onDragStart(task: Task, event: DragEvent) {

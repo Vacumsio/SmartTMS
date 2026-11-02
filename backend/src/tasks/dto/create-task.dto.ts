@@ -38,6 +38,10 @@ export class CreateTaskDto {
 
   @IsOptional()
   @IsUUID()
+  sprintId?: string;
+
+  @IsOptional()
+  @IsUUID()
   assigneeId?: string;
 
   @IsOptional()

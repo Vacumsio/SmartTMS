@@ -8,7 +8,8 @@ import { ProjectsService } from '../projects/projects.service';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { MoveTaskDto } from './dto/move-task.dto';
-import { TaskStatus, Priority, TaskType } from '@prisma/client';
+import { AddTaskToSprintDto } from '../sprints/dto/add-task-to-sprint.dto';
+import { TaskStatus, Priority, TaskType, SprintStatus } from '@prisma/client';
 import type { User } from '@prisma/client';
 
 const TASK_TYPE_RANK: Record<TaskType, number> = {
@@ -52,6 +53,25 @@ export class TasksService {
     return task;
   }
 
+  private async assertSprintValid(projectId: string, sprintId: string) {
+    const sprint = await this.prisma.sprint.findFirst({
+      where: {
+        id: sprintId,
+        projectId,
+      },
+    });
+
+    if (!sprint) {
+      throw new NotFoundException('Sprint not found in this project');
+    }
+
+    if (sprint.status === SprintStatus.COMPLETED) {
+      throw new BadRequestException('Cannot assign task to a completed sprint');
+    }
+
+    return sprint;
+  }
+
   private async assertParentAllowed(
     projectId: string,
     parentId: string,
@@ -76,7 +96,6 @@ export class TasksService {
     const parentRank = TASK_TYPE_RANK[parent.taskType];
     const childRank = TASK_TYPE_RANK[childType];
 
-    // Родитель должен быть на уровень выше (ранг меньше на 1)
     if (parentRank !== childRank - 1) {
       throw new BadRequestException(
         `Invalid hierarchy: ${parent.taskType} cannot be parent of ${childType}. ` +
@@ -138,7 +157,6 @@ export class TasksService {
     for (const child of children) {
       const childRank = TASK_TYPE_RANK[child.taskType];
 
-      // Ребёнок должен быть ровно на один уровень ниже
       if (childRank !== newRank + 1) {
         throw new BadRequestException(
           `Cannot change task type to ${newType} because child "${child.title}" ` +
@@ -162,12 +180,17 @@ export class TasksService {
       await this.assertParentAllowed(projectId, dto.parentId, taskType);
     }
 
+    if (dto.sprintId) {
+      await this.assertSprintValid(projectId, dto.sprintId);
+    }
+
     const sortOrder =
       dto.sortOrder ?? (await this.getNextSortOrder(projectId, status));
 
     const created = await this.prisma.task.create({
       data: {
         projectId,
+        sprintId: dto.sprintId,
         parentId: dto.parentId,
         taskType,
         title: dto.title,
@@ -202,6 +225,13 @@ export class TasksService {
             status: true,
           },
         },
+        sprint: {
+          select: {
+            id: true,
+            name: true,
+            status: true,
+          },
+        },
         _count: {
           select: {
             children: true,
@@ -229,6 +259,13 @@ export class TasksService {
             id: true,
             title: true,
             taskType: true,
+            status: true,
+          },
+        },
+        sprint: {
+          select: {
+            id: true,
+            name: true,
             status: true,
           },
         },
@@ -302,6 +339,9 @@ export class TasksService {
     const parentChanged =
       dto.parentId !== undefined && dto.parentId !== existing.parentId;
 
+    const sprintChanged =
+      dto.sprintId !== undefined && dto.sprintId !== existing.sprintId;
+
     const nextType = dto.taskType ?? existing.taskType;
     const nextParentId =
       dto.parentId !== undefined ? dto.parentId : existing.parentId;
@@ -321,6 +361,10 @@ export class TasksService {
       }
     }
 
+    if (sprintChanged && dto.sprintId) {
+      await this.assertSprintValid(projectId, dto.sprintId);
+    }
+
     return this.prisma.task.update({
       where: { id: taskId },
       data: {
@@ -330,6 +374,7 @@ export class TasksService {
         priority: dto.priority,
         taskType: dto.taskType,
         parentId: dto.parentId,
+        sprintId: dto.sprintId,
         assigneeId: dto.assigneeId,
         sortOrder: dto.sortOrder,
       },
@@ -339,6 +384,13 @@ export class TasksService {
             id: true,
             title: true,
             taskType: true,
+            status: true,
+          },
+        },
+        sprint: {
+          select: {
+            id: true,
+            name: true,
             status: true,
           },
         },
@@ -375,6 +427,13 @@ export class TasksService {
             status: true,
           },
         },
+        sprint: {
+          select: {
+            id: true,
+            name: true,
+            status: true,
+          },
+        },
         _count: {
           select: {
             children: true,
@@ -408,5 +467,107 @@ export class TasksService {
     }
 
     return { success: true };
+  }
+
+  async addToSprint(
+    user: User,
+    projectId: string,
+    taskId: string,
+    dto: AddTaskToSprintDto,
+  ) {
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'member',
+    );
+
+    const task = await this.getTaskInProject(projectId, taskId);
+
+    const sprint = await this.prisma.sprint.findFirst({
+      where: {
+        id: dto.sprintId,
+        projectId,
+      },
+    });
+
+    if (!sprint) {
+      throw new NotFoundException('Sprint not found');
+    }
+
+    if (sprint.status === SprintStatus.COMPLETED) {
+      throw new BadRequestException('Cannot add task to a completed sprint');
+    }
+
+    return this.prisma.task.update({
+      where: { id: taskId },
+      data: {
+        sprintId: dto.sprintId,
+      },
+      include: {
+        parent: {
+          select: {
+            id: true,
+            title: true,
+            taskType: true,
+            status: true,
+          },
+        },
+        sprint: {
+          select: {
+            id: true,
+            name: true,
+            status: true,
+          },
+        },
+        _count: {
+          select: {
+            children: true,
+          },
+        },
+      },
+    });
+  }
+
+  async removeFromSprint(user: User, projectId: string, taskId: string) {
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'member',
+    );
+
+    const task = await this.getTaskInProject(projectId, taskId);
+
+    if (!task.sprintId) {
+      throw new BadRequestException('Task is not in any sprint');
+    }
+
+    return this.prisma.task.update({
+      where: { id: taskId },
+      data: {
+        sprintId: null,
+      },
+      include: {
+        parent: {
+          select: {
+            id: true,
+            title: true,
+            taskType: true,
+            status: true,
+          },
+        },
+        sprint: {
+          select: {
+            id: true,
+            name: true,
+            status: true,
+          },
+        },
+        _count: {
+          select: {
+            children: true,
+          },
+        },
+      },
+    });
   }
 }

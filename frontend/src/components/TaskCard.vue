@@ -21,6 +21,8 @@
 
     <div v-if="task.parent" class="task-parent">↳ {{ task.parent.title }}</div>
 
+    <div v-if="task.sprintId" class="task-sprint">🏃 In Sprint</div>
+
     <div v-if="task.description" class="task-description">
       {{ task.description }}
     </div>
@@ -30,6 +32,31 @@
 
       <div v-if="canEdit" class="task-actions">
         <button @click.stop="$emit('links', task)">Links</button>
+
+        <select
+          v-if="sprintFilter === 'backlog'"
+          class="sprint-select"
+          :value="''"
+          @change="onAddToSprint($event)"
+        >
+          <option value="" disabled>→ Sprint</option>
+          <option
+            v-for="sprint in availableSprints"
+            :key="sprint.id"
+            :value="sprint.id"
+          >
+            {{ sprint.name }}
+          </option>
+        </select>
+
+        <button
+          v-if="task.sprintId"
+          class="danger"
+          @click.stop="$emit('remove-from-sprint', task.id)"
+        >
+          ← Backlog
+        </button>
+
         <button @click.stop="$emit('edit', task)">Edit</button>
         <button class="danger" @click.stop="$emit('delete', task)">
           Delete
@@ -40,19 +67,30 @@
 </template>
 
 <script setup lang="ts">
-import type { Task } from '../types';
+import type { Task, Sprint } from '../types';
 
-defineProps<{
+const props = defineProps<{
   task: Task;
   canEdit: boolean;
+  sprintFilter: string;
+  availableSprints: Sprint[];
 }>();
 
-defineEmits<{
+const emit = defineEmits<{
   (e: 'dragstart', event: DragEvent): void;
   (e: 'edit', task: Task): void;
   (e: 'delete', task: Task): void;
   (e: 'links', task: Task): void;
+  (e: 'add-to-sprint', taskId: string, sprintId: string): void;
+  (e: 'remove-from-sprint', taskId: string): void;
 }>();
+
+function onAddToSprint(event: Event) {
+  const select = event.target as HTMLSelectElement;
+  if (select.value) {
+    emit('add-to-sprint', props.task.id, select.value);
+  }
+}
 </script>
 
 <style scoped>
@@ -121,6 +159,12 @@ defineEmits<{
   font-style: italic;
 }
 
+.task-sprint {
+  font-size: 12px;
+  color: #28a745;
+  margin-bottom: 6px;
+}
+
 .task-description {
   font-size: 13px;
   color: #666;
@@ -132,6 +176,8 @@ defineEmits<{
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .priority-badge {
@@ -144,6 +190,8 @@ defineEmits<{
 .task-actions {
   display: flex;
   gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
 }
 
 .task-actions button {
@@ -157,6 +205,14 @@ defineEmits<{
 
 .task-actions button.danger {
   color: #dc3545;
+}
+
+.sprint-select {
+  padding: 2px 4px;
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  font-size: 11px;
+  max-width: 100px;
 }
 
 .priority-low {

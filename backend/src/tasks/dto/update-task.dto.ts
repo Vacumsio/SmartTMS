@@ -37,6 +37,10 @@ export class UpdateTaskDto {
 
   @IsOptional()
   @IsUUID()
+  sprintId?: string | null;
+
+  @IsOptional()
+  @IsUUID()
   assigneeId?: string;
 
   @IsOptional()
