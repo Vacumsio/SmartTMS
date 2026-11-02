@@ -65,6 +65,11 @@ const routes: RouteRecordRaw[] = [
             component: () => import('../views/TestRunDetailsPage.vue'),
           },
           {
+            path: 'traceability',
+            name: 'Traceability',
+            component: () => import('../views/TraceabilityPage.vue'),
+          },
+          {
             path: 'integrations',
             name: 'Integrations',
             component: () => import('../views/IntegrationsPage.vue'),

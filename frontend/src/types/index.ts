@@ -96,6 +96,45 @@ export interface TaskLink {
   relatedTask: TaskSummary;
 }
 
+export type RequirementLinkType = 'COVERS';
+
+export interface TraceabilityMatrixRow {
+  id: string;
+  title: string;
+  taskType: TaskType;
+  status: TaskStatus;
+  priority: TaskPriority;
+  testCases: {
+    id: string;
+    title: string;
+    externalId: string | null;
+    priority: TaskPriority | null;
+  }[];
+  covered: boolean;
+}
+
+export interface TraceabilityStats {
+  totalTasks: number;
+  coveredTasks: number;
+  uncoveredTasks: number;
+  coveragePercent: number;
+  totalTestCases: number;
+  linkedTestCases: number;
+  unlinkedTestCases: number;
+}
+
+export interface TraceabilityMatrix {
+  matrix: TraceabilityMatrixRow[];
+  uncoveredTestCases: {
+    id: string;
+    title: string;
+    externalId: string | null;
+    priority: TaskPriority | null;
+    suiteId: string | null;
+  }[];
+  stats: TraceabilityStats;
+}
+
 export interface TestSuite {
   id: string;
   projectId: string;

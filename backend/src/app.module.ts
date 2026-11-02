@@ -13,6 +13,7 @@ import { TestRunsModule } from './test-runs/test-runs.module';
 import { CiModule } from './ci/ci.module';
 import { EncryptionModule } from './common/encryption/encryption.module';
 import { UsersModule } from './users/users.module';
+import { TraceabilityModule } from './traceability/traceability.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { UsersModule } from './users/users.module';
     TestCasesModule,
     TestRunsModule,
     CiModule,
+    TraceabilityModule,
   ],
 })
 export class AppModule {}
