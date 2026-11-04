@@ -6,6 +6,7 @@
       <router-link :to="{ name: 'TestManagement' }">Tests</router-link>
       <router-link :to="{ name: 'TestRuns' }">Test Runs</router-link>
       <router-link :to="{ name: 'Traceability' }">Traceability</router-link>
+      <router-link :to="{ name: 'Tags' }">Tags</router-link>
       <router-link :to="{ name: 'Integrations' }">Integrations</router-link>
       <router-link :to="{ name: 'ProjectMembers' }">Members</router-link>
     </div>

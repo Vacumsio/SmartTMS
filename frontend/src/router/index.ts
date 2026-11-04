@@ -70,6 +70,11 @@ const routes: RouteRecordRaw[] = [
             component: () => import('../views/TraceabilityPage.vue'),
           },
           {
+            path: 'tags',
+            name: 'Tags',
+            component: () => import('../views/TagsPage.vue'),
+          },
+          {
             path: 'integrations',
             name: 'Integrations',
             component: () => import('../views/IntegrationsPage.vue'),

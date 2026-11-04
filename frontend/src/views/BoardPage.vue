@@ -6,16 +6,19 @@
       <div class="board-controls">
         <select v-model="sprintFilter" class="sprint-filter">
           <option value="backlog">Backlog</option>
-          <option
-            v-for="sprint in allSprints"
-            :key="sprint.id"
-            :value="sprint.id"
-          >
+          <option v-for="sprint in sprints" :key="sprint.id" :value="sprint.id">
             {{ sprint.name }}
             <template v-if="sprint.status === 'ACTIVE'">(Active)</template>
             <template v-else-if="sprint.status === 'COMPLETED'"
               >(Completed)</template
             >
+          </option>
+        </select>
+
+        <select v-model="tagFilter" class="tag-filter">
+          <option value="">All Tags</option>
+          <option v-for="tag in allTags" :key="tag.id" :value="tag.id">
+            {{ tag.name }}
           </option>
         </select>
 
@@ -30,7 +33,7 @@
     </div>
 
     <div
-      v-if="loadingMembers || tasksLoading || sprintsLoading"
+      v-if="loadingMembers || tasksLoading || sprintsLoading || tagsLoading"
       class="loading"
     >
       Loading...
@@ -93,6 +96,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useTasks } from '../composables/useTasks';
 import { useSprints } from '../composables/useSprints';
+import { useTags } from '../composables/useTags';
 import { useProjectMembers } from '../composables/useProjectMembers';
 import TaskColumn from '../components/TaskColumn.vue';
 import TaskFormModal from '../components/TaskFormModal.vue';
@@ -121,6 +125,12 @@ const {
 } = useSprints(projectId.value);
 
 const {
+  tags: allTags,
+  loading: tagsLoading,
+  fetchTags,
+} = useTags(projectId.value);
+
+const {
   loading: loadingMembers,
   canEdit,
   fetchMembers,
@@ -132,8 +142,7 @@ const defaultTaskStatus = ref<TaskStatus>('TODO');
 const linksTask = ref<Task | null>(null);
 const commentsTask = ref<Task | null>(null);
 const sprintFilter = ref<string>('backlog');
-
-const allSprints = computed(() => sprints.value);
+const tagFilter = ref<string>('');
 
 const editableSprints = computed(() => {
   return sprints.value.filter((s) => s.status !== 'COMPLETED');
@@ -159,6 +168,7 @@ const columns: { status: TaskStatus; title: string }[] = [
 onMounted(() => {
   fetchMembers();
   fetchSprints();
+  fetchTags();
   fetchTasks();
 });
 
@@ -168,10 +178,17 @@ function tasksByStatus(status: TaskStatus) {
       if (t.status !== status) return false;
 
       if (sprintFilter.value === 'backlog') {
-        return t.sprintId === null;
+        if (t.sprintId !== null) return false;
+      } else {
+        if (t.sprintId !== sprintFilter.value) return false;
       }
 
-      return t.sprintId === sprintFilter.value;
+      if (tagFilter.value) {
+        const hasTag = t.tags?.some((tag) => tag.id === tagFilter.value);
+        if (!hasTag) return false;
+      }
+
+      return true;
     })
     .sort((a, b) => a.sortOrder - b.sortOrder);
 }
@@ -214,8 +231,8 @@ async function removeTask(task: Task) {
 
   try {
     await deleteTask(task.id);
-  } catch (e: any) {
-    alert(e.message);
+  } catch (e: unknown) {
+    alert(e instanceof Error ? e.message : 'Failed to delete task');
   }
 }
 
@@ -228,8 +245,8 @@ async function handleDrop(
 
   try {
     await moveTask(taskId, newStatus, newSortOrder);
-  } catch (e: any) {
-    alert(`Failed to move task: ${e.message}`);
+  } catch (e: unknown) {
+    alert(e instanceof Error ? e.message : 'Failed to move task');
     await fetchTasks();
   }
 }
@@ -237,16 +254,16 @@ async function handleDrop(
 async function addTaskToSprint(taskId: string, sprintId: string) {
   try {
     await addToSprint(taskId, sprintId);
-  } catch (e: any) {
-    alert(e.message);
+  } catch (e: unknown) {
+    alert(e instanceof Error ? e.message : 'Failed to add task to sprint');
   }
 }
 
 async function removeTaskFromSprint(taskId: string) {
   try {
     await removeFromSprint(taskId);
-  } catch (e: any) {
-    alert(e.message);
+  } catch (e: unknown) {
+    alert(e instanceof Error ? e.message : 'Failed to remove task from sprint');
   }
 }
 </script>
@@ -265,7 +282,8 @@ async function removeTaskFromSprint(taskId: string) {
   align-items: center;
 }
 
-.sprint-filter {
+.sprint-filter,
+.tag-filter {
   padding: 8px 12px;
   border: 1px solid #ddd;
   border-radius: 4px;

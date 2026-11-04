@@ -10,7 +10,7 @@ import { UpdateTaskDto } from './dto/update-task.dto';
 import { MoveTaskDto } from './dto/move-task.dto';
 import { AddTaskToSprintDto } from '../sprints/dto/add-task-to-sprint.dto';
 import { TaskStatus, Priority, TaskType, SprintStatus } from '@prisma/client';
-import type { User } from '@prisma/client';
+import type { User, Tag as PrismaTag } from '@prisma/client';
 
 const TASK_TYPE_RANK: Record<TaskType, number> = {
   [TaskType.EPIC]: 0,
@@ -19,12 +19,30 @@ const TASK_TYPE_RANK: Record<TaskType, number> = {
   [TaskType.SUBTASK]: 3,
 };
 
+interface TaskTagRelation {
+  tag: PrismaTag;
+}
+
+interface TaskWithTags {
+  taskTags?: TaskTagRelation[];
+}
+
 @Injectable()
 export class TasksService {
   constructor(
     private prisma: PrismaService,
     private projectsService: ProjectsService,
   ) {}
+
+  private mapTaskWithTags<T extends TaskWithTags>(
+    task: T,
+  ): Omit<T, 'taskTags'> & { tags: PrismaTag[] } {
+    const { taskTags, ...rest } = task;
+    return {
+      ...rest,
+      tags: taskTags?.map((tt) => tt.tag) ?? [],
+    };
+  }
 
   private async getNextSortOrder(
     projectId: string,
@@ -133,10 +151,11 @@ export class TasksService {
         );
       }
 
-      const current = await this.prisma.task.findUnique({
-        where: { id: currentId },
-        select: { parentId: true },
-      });
+      const current: { parentId: string | null } | null =
+        await this.prisma.task.findUnique({
+          where: { id: currentId },
+          select: { parentId: true },
+        });
 
       currentId = current?.parentId ?? null;
     }
@@ -201,22 +220,10 @@ export class TasksService {
         createdById: user.id,
         sortOrder,
       },
-    });
-
-    return this.findOne(user, projectId, created.id);
-  }
-
-  async findAll(user: User, projectId: string) {
-    await this.projectsService.validateProjectRole(
-      user.id,
-      projectId,
-      'viewer',
-    );
-
-    return this.prisma.task.findMany({
-      where: { projectId },
-      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
       include: {
+        taskTags: {
+          include: { tag: true },
+        },
         parent: {
           select: {
             id: true,
@@ -239,6 +246,48 @@ export class TasksService {
         },
       },
     });
+
+    return this.mapTaskWithTags(created);
+  }
+
+  async findAll(user: User, projectId: string) {
+    await this.projectsService.validateProjectRole(
+      user.id,
+      projectId,
+      'viewer',
+    );
+
+    const tasks = await this.prisma.task.findMany({
+      where: { projectId },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      include: {
+        taskTags: {
+          include: { tag: true },
+        },
+        parent: {
+          select: {
+            id: true,
+            title: true,
+            taskType: true,
+            status: true,
+          },
+        },
+        sprint: {
+          select: {
+            id: true,
+            name: true,
+            status: true,
+          },
+        },
+        _count: {
+          select: {
+            children: true,
+          },
+        },
+      },
+    });
+
+    return tasks.map((task) => this.mapTaskWithTags(task));
   }
 
   async findOne(user: User, projectId: string, taskId: string) {
@@ -254,6 +303,9 @@ export class TasksService {
         projectId,
       },
       include: {
+        taskTags: {
+          include: { tag: true },
+        },
         parent: {
           select: {
             id: true,
@@ -316,7 +368,7 @@ export class TasksService {
       throw new NotFoundException('Task not found');
     }
 
-    return task;
+    return this.mapTaskWithTags(task);
   }
 
   async update(
@@ -365,7 +417,7 @@ export class TasksService {
       await this.assertSprintValid(projectId, dto.sprintId);
     }
 
-    return this.prisma.task.update({
+    const updated = await this.prisma.task.update({
       where: { id: taskId },
       data: {
         title: dto.title,
@@ -379,6 +431,9 @@ export class TasksService {
         sortOrder: dto.sortOrder,
       },
       include: {
+        taskTags: {
+          include: { tag: true },
+        },
         parent: {
           select: {
             id: true,
@@ -401,6 +456,8 @@ export class TasksService {
         },
       },
     });
+
+    return this.mapTaskWithTags(updated);
   }
 
   async move(user: User, projectId: string, taskId: string, dto: MoveTaskDto) {
@@ -412,13 +469,16 @@ export class TasksService {
 
     await this.getTaskInProject(projectId, taskId);
 
-    return this.prisma.task.update({
+    const updated = await this.prisma.task.update({
       where: { id: taskId },
       data: {
         status: dto.status,
         sortOrder: dto.sortOrder,
       },
       include: {
+        taskTags: {
+          include: { tag: true },
+        },
         parent: {
           select: {
             id: true,
@@ -441,6 +501,8 @@ export class TasksService {
         },
       },
     });
+
+    return this.mapTaskWithTags(updated);
   }
 
   async remove(user: User, projectId: string, taskId: string) {
@@ -456,8 +518,9 @@ export class TasksService {
       await this.prisma.task.delete({
         where: { id: taskId },
       });
-    } catch (error: any) {
-      if (error?.code === 'P2003') {
+    } catch (error: unknown) {
+      const prismaError = error as { code?: string };
+      if (prismaError.code === 'P2003') {
         throw new BadRequestException(
           'Cannot delete task because it has child tasks. Move or delete children first.',
         );
@@ -481,7 +544,7 @@ export class TasksService {
       'member',
     );
 
-    const task = await this.getTaskInProject(projectId, taskId);
+    await this.getTaskInProject(projectId, taskId);
 
     const sprint = await this.prisma.sprint.findFirst({
       where: {
@@ -498,12 +561,15 @@ export class TasksService {
       throw new BadRequestException('Cannot add task to a completed sprint');
     }
 
-    return this.prisma.task.update({
+    const updated = await this.prisma.task.update({
       where: { id: taskId },
       data: {
         sprintId: dto.sprintId,
       },
       include: {
+        taskTags: {
+          include: { tag: true },
+        },
         parent: {
           select: {
             id: true,
@@ -526,6 +592,8 @@ export class TasksService {
         },
       },
     });
+
+    return this.mapTaskWithTags(updated);
   }
 
   async removeFromSprint(user: User, projectId: string, taskId: string) {
@@ -541,12 +609,15 @@ export class TasksService {
       throw new BadRequestException('Task is not in any sprint');
     }
 
-    return this.prisma.task.update({
+    const updated = await this.prisma.task.update({
       where: { id: taskId },
       data: {
         sprintId: null,
       },
       include: {
+        taskTags: {
+          include: { tag: true },
+        },
         parent: {
           select: {
             id: true,
@@ -569,5 +640,7 @@ export class TasksService {
         },
       },
     });
+
+    return this.mapTaskWithTags(updated);
   }
 }
