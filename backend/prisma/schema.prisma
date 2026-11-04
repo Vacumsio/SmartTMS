@@ -91,15 +91,17 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  apiTokens             ApiToken[]
-  projectMembers        ProjectMember[]
-  createdProjects       Project[]           @relation("ProjectCreatedBy")
-  createdTasks          Task[]              @relation("TaskCreatedBy")
-  assignedTasks         Task[]              @relation("TaskAssignee")
-  createdTaskLinks      TaskLink[]          @relation("TaskLinkCreatedBy")
-  createdTestCases      TestCase[]          @relation("TestCaseCreatedBy")
-  createdTestRuns       TestRun[]           @relation("TestRunCreatedBy")
-  createdRequirementLinks RequirementLink[] @relation("RequirementLinkCreatedBy")
+  apiTokens               ApiToken[]
+  projectMembers          ProjectMember[]
+  createdProjects         Project[]           @relation("ProjectCreatedBy")
+  createdTasks            Task[]              @relation("TaskCreatedBy")
+  assignedTasks           Task[]              @relation("TaskAssignee")
+  createdTaskLinks        TaskLink[]          @relation("TaskLinkCreatedBy")
+  createdTestCases        TestCase[]          @relation("TestCaseCreatedBy")
+  createdTestRuns         TestRun[]           @relation("TestRunCreatedBy")
+  createdRequirementLinks RequirementLink[]   @relation("RequirementLinkCreatedBy")
+  createdTags             Tag[]               @relation("TagCreatedBy")
+  taskComments            TaskComment[]       @relation("TaskCommentAuthor")
 
   @@map("users")
 }
@@ -139,6 +141,8 @@ model Project {
   testRuns          TestRun[]
   ciIntegrations    CiIntegration[]
   requirementLinks  RequirementLink[]
+  tags              Tag[]
+  taskComments      TaskComment[]
 
   @@map("projects")
 }
@@ -204,6 +208,8 @@ model Task {
   outgoingLinks    TaskLink[]         @relation("TaskLinkSource")
   incomingLinks    TaskLink[]         @relation("TaskLinkTarget")
   requirementLinks RequirementLink[]  @relation("TaskRequirementLinks")
+  taskTags         TaskTag[]          @relation("TaskTaskTags")
+  comments         TaskComment[]      @relation("TaskComments")
 
   @@index([projectId])
   @@index([status])
@@ -256,6 +262,57 @@ model RequirementLink {
   @@index([taskId])
   @@index([testCaseId])
   @@map("requirement_links")
+}
+
+model Tag {
+  id          String   @id @default(uuid()) @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  name        String
+  color       String?
+  createdById String   @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  project  Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy User     @relation("TagCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  taskTags TaskTag[] @relation("TagTaskTags")
+
+  @@unique([projectId, name])
+  @@index([projectId])
+  @@map("tags")
+}
+
+model TaskTag {
+  id       String @id @default(uuid()) @db.Uuid
+  taskId   String @map("task_id") @db.Uuid
+  tagId    String @map("tag_id") @db.Uuid
+
+  task Task @relation("TaskTaskTags", fields: [taskId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation("TagTaskTags", fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, tagId])
+  @@index([taskId])
+  @@index([tagId])
+  @@map("task_tags")
+}
+
+model TaskComment {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  taskId    String   @map("task_id") @db.Uuid
+  authorId  String   @map("author_id") @db.Uuid
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task    Task    @relation("TaskComments", fields: [taskId], references: [id], onDelete: Cascade)
+  author  User    @relation("TaskCommentAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([projectId])
+  @@index([taskId])
+  @@index([authorId])
+  @@index([createdAt])
+  @@map("task_comments")
 }
 
 model TestSuite {
