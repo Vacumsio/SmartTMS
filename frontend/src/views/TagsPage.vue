@@ -54,30 +54,74 @@
 
           <div class="form-group">
             <label>Color</label>
-            <div class="color-picker">
-              <input
-                v-model="tagForm.color"
-                type="text"
-                placeholder="#ff5733"
-                pattern="^#[0-9a-fA-F]{6}$"
-              />
+
+            <div class="color-section">
+              <div class="color-picker-row">
+                <input
+                  v-model="tagForm.color"
+                  type="text"
+                  class="color-input"
+                  placeholder="#ff5733"
+                  pattern="^#[0-9a-fA-F]{6}$"
+                  @input="onColorInput"
+                />
+
+                <div class="color-native-wrapper">
+                  <input
+                    :value="tagForm.color || '#e9ecef'"
+                    type="color"
+                    class="color-native"
+                    title="Choose color"
+                    @change="onNativeColorChange"
+                  />
+                  <span class="color-native-label">Pick</span>
+                </div>
+
+                <button
+                  v-if="tagForm.color"
+                  type="button"
+                  class="btn-reset-color"
+                  @click="tagForm.color = ''"
+                >
+                  Reset
+                </button>
+              </div>
+
               <div class="color-presets">
                 <button
                   v-for="color in colorPresets"
                   :key="color"
                   type="button"
                   class="color-preset"
+                  :class="{ active: tagForm.color === color }"
                   :style="{ backgroundColor: color }"
+                  :title="color"
                   @click="tagForm.color = color"
                 ></button>
               </div>
-            </div>
-            <div
-              v-if="tagForm.color"
-              class="color-preview"
-              :style="{ backgroundColor: tagForm.color }"
-            >
-              Preview
+
+              <div
+                v-if="tagForm.color && isValidColor(tagForm.color)"
+                class="color-preview"
+                :style="{ backgroundColor: tagForm.color }"
+              >
+                <span :style="{ color: getTextColor(tagForm.color) }">
+                  Preview: {{ tagForm.name || 'Tag Name' }}
+                </span>
+                <span class="contrast-hint">
+                  Text:
+                  {{
+                    getTextColor(tagForm.color) === '#ffffff' ? 'White' : 'Dark'
+                  }}
+                </span>
+              </div>
+
+              <div
+                v-if="tagForm.color && !isValidColor(tagForm.color)"
+                class="color-error"
+              >
+                Invalid hex color. Use format #ff5733
+              </div>
             </div>
           </div>
 
@@ -85,7 +129,13 @@
 
           <div class="modal-actions">
             <button type="button" @click="closeModal">Cancel</button>
-            <button type="submit" :disabled="tagSubmitting">
+            <button
+              type="submit"
+              :disabled="
+                tagSubmitting ||
+                (tagForm.color !== '' && !isValidColor(tagForm.color))
+              "
+            >
               {{ tagSubmitting ? 'Saving...' : 'Save' }}
             </button>
           </div>
@@ -125,15 +175,56 @@ const tagForm = reactive({
 });
 
 const colorPresets = [
-  '#ff6b6b',
-  '#ffa500',
-  '#ffd93d',
-  '#6bcb77',
-  '#4d96ff',
-  '#9b59b6',
-  '#e84393',
-  '#95a5a6',
+  // Красные / Оранжевые
+  '#ef4444',
+  '#f97316',
+  '#f59e0b',
+  '#eab308',
+  // Зелёные
+  '#84cc16',
+  '#22c55e',
+  '#10b981',
+  '#14b8a6',
+  // Синие / Фиолетовые
+  '#06b6d4',
+  '#3b82f6',
+  '#6366f1',
+  '#8b5cf6',
+  // Розовые / Серые
+  '#ec4899',
+  '#f43f5e',
+  '#64748b',
+  '#78716c',
 ];
+
+function isValidColor(color: string): boolean {
+  if (!color) return true;
+  return /^#[0-9a-fA-F]{6}$/.test(color);
+}
+
+function getTextColor(bgColor: string): string {
+  if (!bgColor) return '#000000';
+
+  const hex = bgColor.replace('#', '');
+  const r = parseInt(hex.substr(0, 2), 16);
+  const g = parseInt(hex.substr(2, 2), 16);
+  const b = parseInt(hex.substr(4, 2), 16);
+
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+  return luminance > 0.5 ? '#000000' : '#ffffff';
+}
+
+function onColorInput() {
+  if (tagForm.color && !tagForm.color.startsWith('#')) {
+    tagForm.color = '#' + tagForm.color;
+  }
+}
+
+function onNativeColorChange(event: Event) {
+  const input = event.target as HTMLInputElement;
+  tagForm.color = input.value;
+}
 
 onMounted(async () => {
   await Promise.all([fetchMembers(), fetchTags()]);
@@ -164,6 +255,11 @@ function closeModal() {
 }
 
 async function submitTag() {
+  if (tagForm.color && !isValidColor(tagForm.color)) {
+    tagFormError.value = 'Invalid color format';
+    return;
+  }
+
   tagSubmitting.value = true;
   tagFormError.value = '';
 
@@ -181,8 +277,8 @@ async function submitTag() {
 
     closeModal();
     await fetchTags();
-  } catch (e: any) {
-    tagFormError.value = e.message;
+  } catch (e: unknown) {
+    tagFormError.value = e instanceof Error ? e.message : 'Failed to save tag';
   } finally {
     tagSubmitting.value = false;
   }
@@ -197,8 +293,8 @@ async function removeTag(tag: Tag) {
 
   try {
     await deleteTag(tag.id);
-  } catch (e: any) {
-    alert(e.message);
+  } catch (e: unknown) {
+    alert(e instanceof Error ? e.message : 'Failed to delete tag');
   }
 }
 </script>
@@ -304,7 +400,9 @@ async function removeTag(tag: Tag) {
   background: #fff;
   padding: 24px;
   border-radius: 8px;
-  width: 420px;
+  width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .form-group {
@@ -317,7 +415,7 @@ async function removeTag(tag: Tag) {
   font-weight: 500;
 }
 
-.form-group input {
+.form-group input[type='text'] {
   width: 100%;
   padding: 8px;
   border: 1px solid #ddd;
@@ -325,37 +423,99 @@ async function removeTag(tag: Tag) {
   box-sizing: border-box;
 }
 
-.color-picker {
+.color-section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 
-.color-presets {
+.color-picker-row {
   display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 }
 
-.color-preset {
-  width: 28px;
-  height: 28px;
+.color-input {
+  flex: 1;
+  padding: 8px;
+  border: 1px solid #ddd;
   border-radius: 4px;
-  border: 2px solid transparent;
+  font-family: monospace;
+}
+
+.color-native-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.color-native {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #ddd;
+  border-radius: 4px;
   cursor: pointer;
 }
 
+.color-native-label {
+  font-size: 12px;
+  color: #666;
+}
+
+.btn-reset-color {
+  padding: 6px 12px;
+  background: #e9ecef;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.btn-reset-color:hover {
+  background: #dee2e6;
+}
+
+.color-presets {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+
+.color-preset {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+
 .color-preset:hover {
+  transform: scale(1.1);
+}
+
+.color-preset.active {
   border-color: #007bff;
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.3);
 }
 
 .color-preview {
-  padding: 8px 16px;
-  border-radius: 4px;
-  color: #fff;
-  text-align: center;
-  font-size: 13px;
-  margin-top: 8px;
+  padding: 12px 16px;
+  border-radius: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.contrast-hint {
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.color-error {
+  color: #dc3545;
+  font-size: 12px;
 }
 
 .modal-actions {
