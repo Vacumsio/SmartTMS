@@ -175,7 +175,7 @@ async function start(sprint: Sprint) {
 async function complete(sprint: Sprint) {
   if (
     !confirm(
-      `Complete sprint "${sprint.name}"? Unfinished tasks will be moved to backlog.`,
+      `Complete sprint "${sprint.name}"? Unfinished tasks will be moved to backlog. Completed tasks will remain in sprint history.`,
     )
   ) {
     return;

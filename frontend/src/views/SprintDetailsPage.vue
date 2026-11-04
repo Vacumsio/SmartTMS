@@ -47,30 +47,76 @@
         </div>
       </div>
 
-      <div class="sprint-board">
-        <TaskColumn
-          v-for="column in columns"
-          :key="column.status"
-          :title="column.title"
-          :status="column.status"
-          :tasks="tasksByStatus(column.status)"
-          :can-edit="canEditSprint"
-          :sprint-filter="sprint.id"
-          :available-sprints="[]"
-          @drop-task="handleDrop"
-          @create-task="openCreateTask"
-          @edit-task="openEditTask"
-          @delete-task="removeTask"
-          @links-task="openLinksModal"
-          @add-to-sprint="() => {}"
-          @remove-from-sprint="() => {}"
-        />
-      </div>
+      <!-- Для завершённых спринтов показываем список выполненных задач -->
+      <template v-if="sprint.status === 'COMPLETED'">
+        <div class="completed-info">
+          <div class="completed-note">
+            <strong>Note:</strong> Unfinished tasks were moved to the backlog.
+            Only completed tasks remain in sprint history.
+          </div>
+
+          <div v-if="doneTasks.length === 0" class="empty-done">
+            No tasks were completed in this sprint.
+          </div>
+
+          <div v-else class="done-tasks-list">
+            <h3>Completed Tasks ({{ doneTasks.length }})</h3>
+
+            <div
+              v-for="task in doneTasks"
+              :key="task.id"
+              class="done-task-item"
+            >
+              <div class="done-task-info">
+                <span class="type-badge" :class="task.taskType.toLowerCase()">
+                  {{ task.taskType }}
+                </span>
+                <span class="done-task-title">{{ task.title }}</span>
+              </div>
+
+              <div class="done-task-meta">
+                <span
+                  class="priority-badge"
+                  :class="task.priority.toLowerCase()"
+                >
+                  {{ task.priority }}
+                </span>
+                <button class="btn-link" @click="openTaskModal(task)">
+                  View
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- Для активных и запланированных спринтов показываем доску -->
+      <template v-else>
+        <div class="sprint-board">
+          <TaskColumn
+            v-for="column in columns"
+            :key="column.status"
+            :title="column.title"
+            :status="column.status"
+            :tasks="tasksByStatus(column.status)"
+            :can-edit="canEditSprint"
+            :sprint-filter="sprint.id"
+            :available-sprints="[]"
+            @drop-task="handleDrop"
+            @create-task="openCreateTask"
+            @edit-task="openEditTask"
+            @delete-task="removeTask"
+            @links-task="openLinksModal"
+            @add-to-sprint="() => {}"
+            @remove-from-sprint="() => {}"
+          />
+        </div>
+      </template>
     </template>
 
     <TaskFormModal
       v-if="showTaskModal"
-      :task="editingTask"
+      :task="viewingTask"
       :default-status="defaultTaskStatus"
       :default-sprint-id="sprintId"
       :all-tasks="tasks"
@@ -124,7 +170,7 @@ const {
 const { canEdit } = useProjectMembers(projectId.value);
 
 const showTaskModal = ref(false);
-const editingTask = ref<Task | null>(null);
+const viewingTask = ref<Task | null>(null);
 const defaultTaskStatus = ref<TaskStatus>('TODO');
 const linksTask = ref<Task | null>(null);
 
@@ -137,9 +183,13 @@ const sprintTasks = computed(() => {
   return tasks.value.filter((t) => t.sprintId === sprintId.value);
 });
 
-const doneCount = computed(
-  () => sprintTasks.value.filter((t) => t.status === 'DONE').length,
-);
+const doneTasks = computed(() => {
+  return sprintTasks.value
+    .filter((t) => t.status === 'DONE')
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+});
+
+const doneCount = computed(() => doneTasks.value.length);
 
 const inProgressCount = computed(
   () => sprintTasks.value.filter((t) => t.status === 'IN_PROGRESS').length,
@@ -171,14 +221,20 @@ function goBack() {
 
 function openCreateTask(status: TaskStatus) {
   if (!canEditSprint.value) return;
-  editingTask.value = null;
+  viewingTask.value = null;
   defaultTaskStatus.value = status;
   showTaskModal.value = true;
 }
 
 function openEditTask(task: Task) {
   if (!canEditSprint.value) return;
-  editingTask.value = task;
+  viewingTask.value = task;
+  defaultTaskStatus.value = task.status;
+  showTaskModal.value = true;
+}
+
+function openTaskModal(task: Task) {
+  viewingTask.value = task;
   defaultTaskStatus.value = task.status;
   showTaskModal.value = true;
 }
@@ -189,7 +245,7 @@ function openLinksModal(task: Task) {
 
 function closeTaskModal() {
   showTaskModal.value = false;
-  editingTask.value = null;
+  viewingTask.value = null;
 }
 
 async function onTaskSaved() {
@@ -329,6 +385,121 @@ function formatDate(dateStr: string) {
 .stat-label {
   font-size: 13px;
   color: #666;
+}
+
+.completed-info {
+  margin-top: 24px;
+}
+
+.completed-note {
+  background: #e7f1ff;
+  border: 1px solid #b3d4fc;
+  border-radius: 6px;
+  padding: 12px 16px;
+  color: #004085;
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+
+.done-tasks-list h3 {
+  margin-bottom: 12px;
+}
+
+.done-task-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+
+.done-task-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.done-task-title {
+  font-weight: 500;
+}
+
+.done-task-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.type-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.type-badge.epic {
+  background: #e8d5f5;
+  color: #7b2cbf;
+}
+
+.type-badge.story {
+  background: #d5e8f5;
+  color: #1d6fa5;
+}
+
+.type-badge.task {
+  background: #e8f5d5;
+  color: #4a7c1d;
+}
+
+.type-badge.subtask {
+  background: #f5f5f5;
+  color: #666;
+}
+
+.priority-badge {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: #eee;
+}
+
+.priority-low {
+  background: #e9ecef;
+  color: #8b8b8b;
+}
+
+.priority-medium {
+  background: #fff3cd;
+  color: #ffa500;
+}
+
+.priority-high {
+  background: #ffe7e7;
+  color: #ff6b6b;
+}
+
+.priority-critical {
+  background: #ffe7e7;
+  color: #ff0000;
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  color: #007bff;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.empty-done {
+  color: #999;
+  text-align: center;
+  padding: 40px;
+  font-size: 14px;
 }
 
 .sprint-board {
