@@ -23,6 +23,17 @@
 
     <div v-if="task.sprintId" class="task-sprint">🏃 In Sprint</div>
 
+    <div v-if="task.tags && task.tags.length > 0" class="task-tags">
+      <span
+        v-for="tag in task.tags"
+        :key="tag.id"
+        class="tag-badge"
+        :style="tag.color ? { backgroundColor: tag.color } : {}"
+      >
+        {{ tag.name }}
+      </span>
+    </div>
+
     <div v-if="task.description" class="task-description">
       {{ task.description }}
     </div>
@@ -31,6 +42,7 @@
       <span class="priority-badge">{{ task.priority }}</span>
 
       <div v-if="canEdit" class="task-actions">
+        <button @click.stop="$emit('comments', task)">Comments</button>
         <button @click.stop="$emit('links', task)">Links</button>
 
         <select
@@ -81,6 +93,7 @@ const emit = defineEmits<{
   (e: 'edit', task: Task): void;
   (e: 'delete', task: Task): void;
   (e: 'links', task: Task): void;
+  (e: 'comments', task: Task): void;
   (e: 'add-to-sprint', taskId: string, sprintId: string): void;
   (e: 'remove-from-sprint', taskId: string): void;
 }>();
@@ -163,6 +176,21 @@ function onAddToSprint(event: Event) {
   font-size: 12px;
   color: #28a745;
   margin-bottom: 6px;
+}
+
+.task-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.tag-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: #e9ecef;
+  color: #495057;
 }
 
 .task-description {

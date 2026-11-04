@@ -65,6 +65,30 @@ export interface TaskSummary {
   priority?: TaskPriority;
 }
 
+export interface Tag {
+  id: string;
+  projectId: string;
+  name: string;
+  color: string | null;
+  createdById: string;
+  createdAt: string;
+}
+
+export interface TaskComment {
+  id: string;
+  projectId: string;
+  taskId: string;
+  authorId: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+  author: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
 export interface Task {
   id: string;
   projectId: string;
@@ -83,8 +107,10 @@ export interface Task {
   parent?: TaskSummary | null;
   children?: TaskSummary[];
   sprint?: Sprint | null;
+  tags?: Tag[];
   _count?: {
     children: number;
+    comments?: number;
   };
 }
 

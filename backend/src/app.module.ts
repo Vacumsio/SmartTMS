@@ -14,6 +14,8 @@ import { CiModule } from './ci/ci.module';
 import { EncryptionModule } from './common/encryption/encryption.module';
 import { UsersModule } from './users/users.module';
 import { TraceabilityModule } from './traceability/traceability.module';
+import { TagsModule } from './tags/tags.module';
+import { CommentsModule } from './comments/comments.module';
 
 @Module({
   imports: [
@@ -40,6 +42,8 @@ import { TraceabilityModule } from './traceability/traceability.module';
     TestRunsModule,
     CiModule,
     TraceabilityModule,
+    TagsModule,
+    CommentsModule,
   ],
 })
 export class AppModule {}

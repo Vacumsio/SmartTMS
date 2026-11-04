@@ -54,6 +54,7 @@
           @edit-task="openEditTask"
           @delete-task="removeTask"
           @links-task="openLinksModal"
+          @comments-task="openCommentsModal"
           @add-to-sprint="addTaskToSprint"
           @remove-from-sprint="removeTaskFromSprint"
         />
@@ -78,6 +79,12 @@
       @close="linksTask = null"
       @updated="fetchTasks"
     />
+
+    <TaskCommentsModal
+      v-if="commentsTask"
+      :task="commentsTask"
+      @close="commentsTask = null"
+    />
   </div>
 </template>
 
@@ -90,6 +97,7 @@ import { useProjectMembers } from '../composables/useProjectMembers';
 import TaskColumn from '../components/TaskColumn.vue';
 import TaskFormModal from '../components/TaskFormModal.vue';
 import TaskLinksModal from '../components/TaskLinksModal.vue';
+import TaskCommentsModal from '../components/TaskCommentsModal.vue';
 import type { Task, TaskStatus } from '../types';
 
 const route = useRoute();
@@ -122,6 +130,7 @@ const showTaskModal = ref(false);
 const editingTask = ref<Task | null>(null);
 const defaultTaskStatus = ref<TaskStatus>('TODO');
 const linksTask = ref<Task | null>(null);
+const commentsTask = ref<Task | null>(null);
 const sprintFilter = ref<string>('backlog');
 
 const allSprints = computed(() => sprints.value);
@@ -183,6 +192,10 @@ function openEditTask(task: Task) {
 
 function openLinksModal(task: Task) {
   linksTask.value = task;
+}
+
+function openCommentsModal(task: Task) {
+  commentsTask.value = task;
 }
 
 function closeTaskModal() {

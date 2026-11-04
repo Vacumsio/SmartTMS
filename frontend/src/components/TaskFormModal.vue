@@ -61,6 +61,45 @@
           </div>
         </div>
 
+        <div class="form-group">
+          <label>Tags</label>
+          <div class="tags-section">
+            <div class="selected-tags">
+              <span
+                v-for="tag in selectedTags"
+                :key="tag.id"
+                class="tag-chip"
+                :style="tag.color ? { backgroundColor: tag.color } : {}"
+              >
+                {{ tag.name }}
+                <button
+                  type="button"
+                  class="tag-remove"
+                  @click="removeTag(tag.id)"
+                >
+                  ×
+                </button>
+              </span>
+              <span v-if="selectedTags.length === 0" class="no-tags">
+                No tags selected
+              </span>
+            </div>
+
+            <div class="tag-selector">
+              <select v-model="selectedTagId" @change="addTag">
+                <option value="" disabled>Add tag...</option>
+                <option
+                  v-for="tag in availableTags"
+                  :key="tag.id"
+                  :value="tag.id"
+                >
+                  {{ tag.name }}
+                </option>
+              </select>
+            </div>
+          </div>
+        </div>
+
         <div v-if="error" class="error">{{ error }}</div>
 
         <div class="modal-actions">
@@ -75,10 +114,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useTasks } from '../composables/useTasks';
-import type { Task, TaskPriority, TaskStatus, TaskType } from '../types';
+import { useTags } from '../composables/useTags';
+import type { Task, TaskPriority, TaskStatus, TaskType, Tag } from '../types';
 
 const props = defineProps<{
   task: Task | null;
@@ -96,6 +136,8 @@ const route = useRoute();
 const projectId = computed(() => route.params.projectId as string);
 
 const { createTask, updateTask } = useTasks(projectId.value);
+const { tags, fetchTags, addTagToTask, removeTagFromTask, getTaskTags } =
+  useTags(projectId.value);
 
 const isEdit = computed(() => !!props.task);
 
@@ -106,6 +148,41 @@ const availableParents = computed(() => {
     return true;
   });
 });
+
+const selectedTags = ref<Tag[]>([]);
+const selectedTagId = ref('');
+
+const availableTags = computed(() => {
+  const selectedIds = new Set(selectedTags.value.map((t) => t.id));
+  return tags.value.filter((t) => !selectedIds.has(t.id));
+});
+
+onMounted(async () => {
+  await fetchTags();
+
+  if (props.task) {
+    try {
+      selectedTags.value = await getTaskTags(props.task.id);
+    } catch (e) {
+      console.error('Failed to load task tags:', e);
+    }
+  }
+});
+
+function addTag() {
+  if (!selectedTagId.value) return;
+
+  const tag = tags.value.find((t) => t.id === selectedTagId.value);
+  if (tag && !selectedTags.value.some((t) => t.id === tag.id)) {
+    selectedTags.value.push(tag);
+  }
+
+  selectedTagId.value = '';
+}
+
+function removeTag(tagId: string) {
+  selectedTags.value = selectedTags.value.filter((t) => t.id !== tagId);
+}
 
 const form = reactive({
   title: props.task?.title || '',
@@ -134,13 +211,21 @@ async function submit() {
       sprintId: props.defaultSprintId || undefined,
     };
 
+    let savedTask: Task;
+
     if (props.task) {
-      await updateTask(props.task.id, {
+      savedTask = await updateTask(props.task.id, {
         ...payload,
         parentId: form.parentId || null,
       });
+
+      await syncTags(props.task.id);
     } else {
-      await createTask(payload);
+      savedTask = await createTask(payload);
+
+      if (savedTask) {
+        await syncTags(savedTask.id);
+      }
     }
 
     emit('saved');
@@ -148,6 +233,23 @@ async function submit() {
     error.value = e.message;
   } finally {
     loading.value = false;
+  }
+}
+
+async function syncTags(taskId: string) {
+  const currentTags = await getTaskTags(taskId);
+  const currentIds = new Set(currentTags.map((t) => t.id));
+  const selectedIds = new Set(selectedTags.value.map((t) => t.id));
+
+  const toAdd = selectedTags.value.filter((t) => !currentIds.has(t.id));
+  const toRemove = currentTags.filter((t) => !selectedIds.has(t.id));
+
+  for (const tag of toAdd) {
+    await addTagToTask(taskId, tag.id);
+  }
+
+  for (const tag of toRemove) {
+    await removeTagFromTask(taskId, tag.id);
   }
 }
 </script>
@@ -196,6 +298,52 @@ async function submit() {
   border: 1px solid #ddd;
   border-radius: 4px;
   box-sizing: border-box;
+}
+
+.tags-section {
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 12px;
+}
+
+.selected-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: #e9ecef;
+  font-size: 13px;
+}
+
+.tag-remove {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0;
+  margin-left: 4px;
+}
+
+.no-tags {
+  color: #999;
+  font-size: 13px;
+  font-style: italic;
+}
+
+.tag-selector select {
+  padding: 6px 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
 }
 
 .modal-actions {
