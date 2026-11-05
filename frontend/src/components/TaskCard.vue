@@ -34,6 +34,13 @@
       </span>
     </div>
 
+    <div v-if="hasTimeInfo" class="task-time">
+      ⏱ {{ formatMinutes(task.timeSpentMinutes) }}
+      <template v-if="task.estimateMinutes !== null">
+        / {{ formatMinutes(task.estimateMinutes) }}
+      </template>
+    </div>
+
     <div v-if="task.description" class="task-description">
       {{ task.description }}
     </div>
@@ -42,6 +49,7 @@
       <span class="priority-badge">{{ task.priority }}</span>
 
       <div v-if="canEdit" class="task-actions">
+        <button @click.stop="$emit('time-tracking', task)">Time</button>
         <button @click.stop="$emit('attachments', task)">Files</button>
         <button @click.stop="$emit('comments', task)">Comments</button>
         <button @click.stop="$emit('links', task)">Links</button>
@@ -80,7 +88,9 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { Task, Sprint } from '../types';
+import { formatMinutes } from '../utils/time';
 
 const props = defineProps<{
   task: Task;
@@ -96,9 +106,14 @@ const emit = defineEmits<{
   (e: 'links', task: Task): void;
   (e: 'comments', task: Task): void;
   (e: 'attachments', task: Task): void;
+  (e: 'time-tracking', task: Task): void;
   (e: 'add-to-sprint', taskId: string, sprintId: string): void;
   (e: 'remove-from-sprint', taskId: string): void;
 }>();
+
+const hasTimeInfo = computed(() => {
+  return props.task.timeSpentMinutes > 0 || props.task.estimateMinutes !== null;
+});
 
 function onAddToSprint(event: Event) {
   const select = event.target as HTMLSelectElement;
@@ -193,6 +208,12 @@ function onAddToSprint(event: Event) {
   border-radius: 3px;
   background: #e9ecef;
   color: #495057;
+}
+
+.task-time {
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 6px;
 }
 
 .task-description {

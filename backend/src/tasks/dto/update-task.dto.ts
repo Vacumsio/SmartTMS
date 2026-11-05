@@ -47,4 +47,9 @@ export class UpdateTaskDto {
   @IsInt()
   @Min(0)
   sortOrder?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  estimateMinutes?: number | null;
 }

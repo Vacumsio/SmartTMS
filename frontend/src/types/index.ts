@@ -107,6 +107,23 @@ export interface TaskAttachment {
   };
 }
 
+export interface TimeEntry {
+  id: string;
+  projectId: string;
+  taskId: string;
+  userId: string;
+  durationMinutes: number;
+  description: string | null;
+  loggedAt: string;
+  createdAt: string;
+  updatedAt: string;
+  user?: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
 export interface Task {
   id: string;
   projectId: string;
@@ -120,6 +137,9 @@ export interface Task {
   assigneeId: string | null;
   createdById: string;
   sortOrder: number;
+  estimateMinutes: number | null;
+  timeSpentMinutes: number;
+  remainingMinutes: number | null;
   createdAt: string;
   updatedAt: string;
   parent?: TaskSummary | null;

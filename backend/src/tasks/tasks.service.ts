@@ -23,24 +23,47 @@ interface TaskTagRelation {
   tag: PrismaTag;
 }
 
+interface TimeEntryRelation {
+  durationMinutes: number;
+}
+
 interface TaskWithTags {
   taskTags?: TaskTagRelation[];
+  timeEntries?: TimeEntryRelation[];
 }
 
 @Injectable()
 export class TasksService {
   constructor(
-    private prisma: PrismaService,
-    private projectsService: ProjectsService,
+    private readonly prisma: PrismaService,
+    private readonly projectsService: ProjectsService,
   ) {}
 
   private mapTaskWithTags<T extends TaskWithTags>(
     task: T,
-  ): Omit<T, 'taskTags'> & { tags: PrismaTag[] } {
-    const { taskTags, ...rest } = task;
+  ): Omit<T, 'taskTags' | 'timeEntries'> & {
+    tags: PrismaTag[];
+    timeSpentMinutes: number;
+    remainingMinutes: number | null;
+  } {
+    const { taskTags, timeEntries, ...rest } = task;
+
+    const tags = taskTags?.map((tt) => tt.tag) ?? [];
+    const timeSpentMinutes =
+      timeEntries?.reduce((sum, entry) => sum + entry.durationMinutes, 0) ?? 0;
+
+    const estimateMinutes = (rest as { estimateMinutes?: number | null })
+      .estimateMinutes;
+    const remainingMinutes =
+      estimateMinutes !== null && estimateMinutes !== undefined
+        ? Math.max(0, estimateMinutes - timeSpentMinutes)
+        : null;
+
     return {
       ...rest,
-      tags: taskTags?.map((tt) => tt.tag) ?? [],
+      tags,
+      timeSpentMinutes,
+      remainingMinutes,
     };
   }
 
@@ -219,10 +242,14 @@ export class TasksService {
         assigneeId: dto.assigneeId,
         createdById: user.id,
         sortOrder,
+        estimateMinutes: dto.estimateMinutes,
       },
       include: {
         taskTags: {
           include: { tag: true },
+        },
+        timeEntries: {
+          select: { durationMinutes: true },
         },
         parent: {
           select: {
@@ -263,6 +290,9 @@ export class TasksService {
       include: {
         taskTags: {
           include: { tag: true },
+        },
+        timeEntries: {
+          select: { durationMinutes: true },
         },
         parent: {
           select: {
@@ -305,6 +335,9 @@ export class TasksService {
       include: {
         taskTags: {
           include: { tag: true },
+        },
+        timeEntries: {
+          select: { durationMinutes: true },
         },
         parent: {
           select: {
@@ -429,10 +462,14 @@ export class TasksService {
         sprintId: dto.sprintId,
         assigneeId: dto.assigneeId,
         sortOrder: dto.sortOrder,
+        estimateMinutes: dto.estimateMinutes,
       },
       include: {
         taskTags: {
           include: { tag: true },
+        },
+        timeEntries: {
+          select: { durationMinutes: true },
         },
         parent: {
           select: {
@@ -478,6 +515,9 @@ export class TasksService {
       include: {
         taskTags: {
           include: { tag: true },
+        },
+        timeEntries: {
+          select: { durationMinutes: true },
         },
         parent: {
           select: {
@@ -570,6 +610,9 @@ export class TasksService {
         taskTags: {
           include: { tag: true },
         },
+        timeEntries: {
+          select: { durationMinutes: true },
+        },
         parent: {
           select: {
             id: true,
@@ -617,6 +660,9 @@ export class TasksService {
       include: {
         taskTags: {
           include: { tag: true },
+        },
+        timeEntries: {
+          select: { durationMinutes: true },
         },
         parent: {
           select: {

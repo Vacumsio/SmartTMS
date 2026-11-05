@@ -61,6 +61,18 @@
           </div>
         </div>
 
+        <div class="form-row">
+          <div class="form-group">
+            <label>Estimate</label>
+            <input
+              v-model="form.estimate"
+              type="text"
+              placeholder="e.g. 1h 30m or 90"
+            />
+            <span class="estimate-hint">{{ estimatePreview }}</span>
+          </div>
+        </div>
+
         <div class="form-group">
           <label>Tags</label>
           <div class="tags-section">
@@ -118,6 +130,7 @@ import { computed, reactive, ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useTasks } from '../composables/useTasks';
 import { useTags } from '../composables/useTags';
+import { formatMinutes, parseDurationInput } from '../utils/time';
 import type { Task, TaskPriority, TaskStatus, TaskType, Tag } from '../types';
 
 const props = defineProps<{
@@ -157,6 +170,15 @@ const availableTags = computed(() => {
   return tags.value.filter((t) => !selectedIds.has(t.id));
 });
 
+const parsedEstimate = computed(() => parseDurationInput(form.estimate));
+
+const estimatePreview = computed(() => {
+  if (!form.estimate) return '';
+  const minutes = parsedEstimate.value;
+  if (minutes === null) return 'Invalid format';
+  return `= ${formatMinutes(minutes)}`;
+});
+
 onMounted(async () => {
   await fetchTags();
 
@@ -191,6 +213,11 @@ const form = reactive({
   priority: props.task?.priority || ('MEDIUM' as TaskPriority),
   taskType: props.task?.taskType || ('TASK' as TaskType),
   parentId: props.task?.parentId || '',
+  estimate:
+    props.task?.estimateMinutes !== null &&
+    props.task?.estimateMinutes !== undefined
+      ? formatMinutes(props.task.estimateMinutes)
+      : '',
 });
 
 const loading = ref(false);
@@ -201,6 +228,14 @@ async function submit() {
   error.value = '';
 
   try {
+    const estimateMinutes = form.estimate ? parsedEstimate.value : null;
+
+    if (form.estimate && estimateMinutes === null) {
+      error.value = 'Invalid estimate format';
+      loading.value = false;
+      return;
+    }
+
     const payload = {
       title: form.title,
       description: form.description || undefined,
@@ -209,6 +244,7 @@ async function submit() {
       taskType: form.taskType,
       parentId: form.parentId || undefined,
       sprintId: props.defaultSprintId || undefined,
+      estimateMinutes,
     };
 
     let savedTask: Task;
@@ -229,8 +265,8 @@ async function submit() {
     }
 
     emit('saved');
-  } catch (e: any) {
-    error.value = e.message;
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : 'Failed to save task';
   } finally {
     loading.value = false;
   }
@@ -298,6 +334,13 @@ async function syncTags(taskId: string) {
   border: 1px solid #ddd;
   border-radius: 4px;
   box-sizing: border-box;
+}
+
+.estimate-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #666;
 }
 
 .tags-section {

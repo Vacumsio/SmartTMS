@@ -17,6 +17,7 @@ import { TraceabilityModule } from './traceability/traceability.module';
 import { TagsModule } from './tags/tags.module';
 import { CommentsModule } from './comments/comments.module';
 import { AttachmentsModule } from './attachments/attachments.module';
+import { TimeEntriesModule } from './time-entries/time-entries.module';
 
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { AttachmentsModule } from './attachments/attachments.module';
     TagsModule,
     CommentsModule,
     AttachmentsModule,
+    TimeEntriesModule,
   ],
 })
 export class AppModule {}

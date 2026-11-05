@@ -59,6 +59,7 @@
           @links-task="openLinksModal"
           @comments-task="openCommentsModal"
           @attachments-task="openAttachmentsModal"
+          @time-tracking-task="openTimeTrackingModal"
           @add-to-sprint="addTaskToSprint"
           @remove-from-sprint="removeTaskFromSprint"
         />
@@ -95,6 +96,13 @@
       :task="attachmentsTask"
       @close="attachmentsTask = null"
     />
+
+    <TaskTimeTrackingModal
+      v-if="timeTrackingTask"
+      :task="timeTrackingTask"
+      @close="timeTrackingTask = null"
+      @updated="fetchTasks"
+    />
   </div>
 </template>
 
@@ -110,6 +118,7 @@ import TaskFormModal from '../components/TaskFormModal.vue';
 import TaskLinksModal from '../components/TaskLinksModal.vue';
 import TaskCommentsModal from '../components/TaskCommentsModal.vue';
 import TaskAttachmentsModal from '../components/TaskAttachmentsModal.vue';
+import TaskTimeTrackingModal from '../components/TaskTimeTrackingModal.vue';
 import type { Task, TaskStatus } from '../types';
 
 const route = useRoute();
@@ -150,6 +159,7 @@ const defaultTaskStatus = ref<TaskStatus>('TODO');
 const linksTask = ref<Task | null>(null);
 const commentsTask = ref<Task | null>(null);
 const attachmentsTask = ref<Task | null>(null);
+const timeTrackingTask = ref<Task | null>(null);
 const sprintFilter = ref<string>('backlog');
 const tagFilter = ref<string>('');
 
@@ -226,6 +236,10 @@ function openCommentsModal(task: Task) {
 
 function openAttachmentsModal(task: Task) {
   attachmentsTask.value = task;
+}
+
+function openTimeTrackingModal(task: Task) {
+  timeTrackingTask.value = task;
 }
 
 function closeTaskModal() {
