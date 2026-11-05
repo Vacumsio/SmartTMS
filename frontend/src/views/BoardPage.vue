@@ -58,6 +58,7 @@
           @delete-task="removeTask"
           @links-task="openLinksModal"
           @comments-task="openCommentsModal"
+          @attachments-task="openAttachmentsModal"
           @add-to-sprint="addTaskToSprint"
           @remove-from-sprint="removeTaskFromSprint"
         />
@@ -88,6 +89,12 @@
       :task="commentsTask"
       @close="commentsTask = null"
     />
+
+    <TaskAttachmentsModal
+      v-if="attachmentsTask"
+      :task="attachmentsTask"
+      @close="attachmentsTask = null"
+    />
   </div>
 </template>
 
@@ -102,6 +109,7 @@ import TaskColumn from '../components/TaskColumn.vue';
 import TaskFormModal from '../components/TaskFormModal.vue';
 import TaskLinksModal from '../components/TaskLinksModal.vue';
 import TaskCommentsModal from '../components/TaskCommentsModal.vue';
+import TaskAttachmentsModal from '../components/TaskAttachmentsModal.vue';
 import type { Task, TaskStatus } from '../types';
 
 const route = useRoute();
@@ -141,6 +149,7 @@ const editingTask = ref<Task | null>(null);
 const defaultTaskStatus = ref<TaskStatus>('TODO');
 const linksTask = ref<Task | null>(null);
 const commentsTask = ref<Task | null>(null);
+const attachmentsTask = ref<Task | null>(null);
 const sprintFilter = ref<string>('backlog');
 const tagFilter = ref<string>('');
 
@@ -213,6 +222,10 @@ function openLinksModal(task: Task) {
 
 function openCommentsModal(task: Task) {
   commentsTask.value = task;
+}
+
+function openAttachmentsModal(task: Task) {
+  attachmentsTask.value = task;
 }
 
 function closeTaskModal() {

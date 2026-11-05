@@ -24,6 +24,7 @@
         @delete="$emit('delete-task', $event)"
         @links="$emit('links-task', $event)"
         @comments="$emit('comments-task', $event)"
+        @attachments="$emit('attachments-task', $event)"
         @add-to-sprint="
           (taskId, sprintId) => $emit('add-to-sprint', taskId, sprintId)
         "
@@ -55,6 +56,7 @@ const emit = defineEmits<{
   (e: 'delete-task', task: Task): void;
   (e: 'links-task', task: Task): void;
   (e: 'comments-task', task: Task): void;
+  (e: 'attachments-task', task: Task): void;
   (e: 'add-to-sprint', taskId: string, sprintId: string): void;
   (e: 'remove-from-sprint', taskId: string): void;
 }>();

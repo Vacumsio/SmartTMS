@@ -3,6 +3,7 @@ import { ValidationPipe, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
+import { MulterExceptionFilter } from './common/filters/multer-exception.filter';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
@@ -20,15 +21,16 @@ async function bootstrap() {
   // Global ValidationPipe
   app.useGlobalPipes(
     new ValidationPipe({
-      whitelist: true, // отбрасывает поля, не описанные в DTO
-      forbidNonWhitelisted: true, // возвращает ошибку, если есть лишние поля
-      transform: true, // автоматически трансформирует типы
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
       transformOptions: {
         enableImplicitConversion: true,
       },
     }),
   );
 
+  app.useGlobalFilters(new MulterExceptionFilter());
   app.useGlobalFilters(new AllExceptionsFilter());
 
   const configService = app.get(ConfigService);

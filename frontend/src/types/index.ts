@@ -89,6 +89,24 @@ export interface TaskComment {
   };
 }
 
+export interface TaskAttachment {
+  id: string;
+  projectId: string;
+  taskId: string;
+  fileName: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  storagePath: string;
+  uploadedById: string;
+  createdAt: string;
+  uploadedBy?: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
 export interface Task {
   id: string;
   projectId: string;

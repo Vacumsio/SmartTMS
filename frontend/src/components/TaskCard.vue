@@ -42,6 +42,7 @@
       <span class="priority-badge">{{ task.priority }}</span>
 
       <div v-if="canEdit" class="task-actions">
+        <button @click.stop="$emit('attachments', task)">Files</button>
         <button @click.stop="$emit('comments', task)">Comments</button>
         <button @click.stop="$emit('links', task)">Links</button>
 
@@ -94,6 +95,7 @@ const emit = defineEmits<{
   (e: 'delete', task: Task): void;
   (e: 'links', task: Task): void;
   (e: 'comments', task: Task): void;
+  (e: 'attachments', task: Task): void;
   (e: 'add-to-sprint', taskId: string, sprintId: string): void;
   (e: 'remove-from-sprint', taskId: string): void;
 }>();

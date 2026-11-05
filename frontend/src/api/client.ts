@@ -13,8 +13,10 @@ async function request<T>(
 ): Promise<T> {
   const token = localStorage.getItem('api_token');
 
+  const isFormData = options.body instanceof FormData;
+
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    ...(!isFormData && { 'Content-Type': 'application/json' }),
     ...options.headers,
   };
 
@@ -22,10 +24,22 @@ async function request<T>(
     headers['Authorization'] = `Bearer ${token}`;
   }
 
+  let body: BodyInit | undefined;
+
+  if (options.body) {
+    if (isFormData) {
+      // FormData передаётся как есть, браузер сам установит
+      // Content-Type: multipart/form-data с правильным boundary
+      body = options.body as FormData;
+    } else {
+      body = JSON.stringify(options.body);
+    }
+  }
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method: options.method || 'GET',
     headers,
-    body: options.body ? JSON.stringify(options.body) : undefined,
+    body,
   });
 
   if (!response.ok) {
@@ -35,7 +49,13 @@ async function request<T>(
     throw new Error(error.message || `HTTP ${response.status}`);
   }
 
-  return response.json();
+  // Для download endpoint может прийти бинарный ответ
+  const contentType = response.headers.get('content-type');
+  if (contentType && contentType.includes('application/json')) {
+    return response.json();
+  }
+
+  return (await response.text()) as unknown as T;
 }
 
 export const api = {
