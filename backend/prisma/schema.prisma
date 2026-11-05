@@ -82,6 +82,32 @@ enum TestResultStatus {
   @@map("test_result_status")
 }
 
+enum AuditEntityType {
+  TASK          @map("task")
+  SPRINT        @map("sprint")
+  PROJECT       @map("project")
+  TEST_CASE     @map("test_case")
+  TEST_SUITE    @map("test_suite")
+  TEST_RUN      @map("test_run")
+  TAG           @map("tag")
+  COMMENT       @map("comment")
+  ATTACHMENT    @map("attachment")
+  TIME_ENTRY    @map("time_entry")
+  REQUIREMENT_LINK @map("requirement_link")
+  TASK_LINK     @map("task_link")
+  PROJECT_MEMBER @map("project_member")
+
+  @@map("audit_entity_type")
+}
+
+enum AuditAction {
+  CREATE @map("create")
+  UPDATE @map("update")
+  DELETE @map("delete")
+
+  @@map("audit_action")
+}
+
 model User {
   id           String   @id @default(uuid()) @db.Uuid
   email        String   @unique
@@ -104,6 +130,7 @@ model User {
   taskComments            TaskComment[]       @relation("TaskCommentAuthor")
   uploadedAttachments     TaskAttachment[]    @relation("AttachmentUploadedBy")
   timeEntries             TimeEntry[]         @relation("TimeEntryUser")
+  auditLogs               AuditLog[]          @relation("AuditLogUser")
 
   @@map("users")
 }
@@ -147,6 +174,7 @@ model Project {
   taskComments      TaskComment[]
   taskAttachments   TaskAttachment[]
   timeEntries       TimeEntry[]
+  auditLogs         AuditLog[]
 
   @@map("projects")
 }
@@ -364,6 +392,29 @@ model TimeEntry {
   @@index([userId])
   @@index([loggedAt])
   @@map("time_entries")
+}
+
+model AuditLog {
+  id         String          @id @default(uuid()) @db.Uuid
+  projectId  String          @map("project_id") @db.Uuid
+  userId     String          @map("user_id") @db.Uuid
+  entityType AuditEntityType @map("entity_type")
+  entityId   String          @map("entity_id") @db.Uuid
+  action     AuditAction
+  changes    Json?
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation("AuditLogUser", fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([projectId])
+  @@index([userId])
+  @@index([entityType])
+  @@index([entityId])
+  @@index([action])
+  @@index([createdAt])
+  @@index([projectId, createdAt])
+  @@map("audit_logs")
 }
 
 model TestSuite {
