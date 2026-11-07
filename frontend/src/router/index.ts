@@ -75,6 +75,11 @@ const routes: RouteRecordRaw[] = [
             component: () => import('../views/TagsPage.vue'),
           },
           {
+            path: 'audit-logs',
+            name: 'AuditLogs',
+            component: () => import('../views/AuditLogsPage.vue'),
+          },
+          {
             path: 'integrations',
             name: 'Integrations',
             component: () => import('../views/IntegrationsPage.vue'),

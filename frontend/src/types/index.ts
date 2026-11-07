@@ -124,6 +124,39 @@ export interface TimeEntry {
   };
 }
 
+export type AuditEntityType =
+  | 'task'
+  | 'sprint'
+  | 'project'
+  | 'test_case'
+  | 'test_suite'
+  | 'test_run'
+  | 'tag'
+  | 'comment'
+  | 'attachment'
+  | 'time_entry'
+  | 'requirement_link'
+  | 'task_link'
+  | 'project_member';
+
+export type AuditAction = 'create' | 'update' | 'delete';
+
+export interface AuditLog {
+  id: string;
+  projectId: string;
+  userId: string;
+  entityType: AuditEntityType;
+  entityId: string;
+  action: AuditAction;
+  changes: Record<string, { old: unknown; new: unknown }> | null;
+  createdAt: string;
+  user?: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
 export interface Task {
   id: string;
   projectId: string;
