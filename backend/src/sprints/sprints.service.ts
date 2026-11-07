@@ -2,20 +2,21 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
-  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { CreateSprintDto } from './dto/create-sprint.dto';
 import { UpdateSprintDto } from './dto/update-sprint.dto';
-import { SprintStatus } from '@prisma/client';
+import { SprintStatus, AuditEntityType, AuditAction } from '@prisma/client';
 import type { User } from '@prisma/client';
 
 @Injectable()
 export class SprintsService {
   constructor(
-    private prisma: PrismaService,
-    private projectsService: ProjectsService,
+    private readonly prisma: PrismaService,
+    private readonly projectsService: ProjectsService,
+    private readonly auditLogsService: AuditLogsService,
   ) {}
 
   private async getSprintInProject(projectId: string, sprintId: string) {
@@ -33,21 +34,6 @@ export class SprintsService {
     return sprint;
   }
 
-  private async assertNoActiveSprint(projectId: string) {
-    const activeSprint = await this.prisma.sprint.findFirst({
-      where: {
-        projectId,
-        status: SprintStatus.ACTIVE,
-      },
-    });
-
-    if (activeSprint) {
-      throw new ConflictException(
-        `Project already has an active sprint: "${activeSprint.name}". Complete it first.`,
-      );
-    }
-  }
-
   async create(user: User, projectId: string, dto: CreateSprintDto) {
     await this.projectsService.validateProjectRole(
       user.id,
@@ -55,14 +41,14 @@ export class SprintsService {
       'member',
     );
 
-    const sprint = await this.prisma.sprint.create({
+    const created = await this.prisma.sprint.create({
       data: {
         projectId,
         name: dto.name,
         goal: dto.goal,
+        startDate: dto.startDate ? new Date(dto.startDate) : null,
+        endDate: dto.endDate ? new Date(dto.endDate) : null,
         status: SprintStatus.PLANNED,
-        startDate: dto.startDate ? new Date(dto.startDate) : undefined,
-        endDate: dto.endDate ? new Date(dto.endDate) : undefined,
       },
       include: {
         _count: {
@@ -71,7 +57,16 @@ export class SprintsService {
       },
     });
 
-    return sprint;
+    await this.auditLogsService.log({
+      projectId,
+      userId: user.id,
+      entityType: AuditEntityType.SPRINT,
+      entityId: created.id,
+      action: AuditAction.CREATE,
+      changes: null,
+    });
+
+    return created;
   }
 
   async findAll(user: User, projectId: string) {
@@ -83,7 +78,7 @@ export class SprintsService {
 
     return this.prisma.sprint.findMany({
       where: { projectId },
-      orderBy: [{ createdAt: 'desc' }],
+      orderBy: { createdAt: 'desc' },
       include: {
         _count: {
           select: { tasks: true },
@@ -145,9 +140,7 @@ export class SprintsService {
     const sprint = await this.getSprintInProject(projectId, sprintId);
 
     if (sprint.status !== SprintStatus.PLANNED) {
-      throw new BadRequestException(
-        'Only PLANNED sprints can be updated. Active or completed sprints are locked.',
-      );
+      throw new BadRequestException('Only PLANNED sprints can be updated.');
     }
 
     return this.prisma.sprint.update({
@@ -176,12 +169,21 @@ export class SprintsService {
     const sprint = await this.getSprintInProject(projectId, sprintId);
 
     if (sprint.status !== SprintStatus.PLANNED) {
-      throw new BadRequestException(
-        'Only PLANNED sprints can be deleted. Active or completed sprints cannot be removed.',
-      );
+      throw new BadRequestException('Only PLANNED sprints can be deleted.');
     }
 
     await this.prisma.sprint.delete({ where: { id: sprintId } });
+
+    await this.auditLogsService.log({
+      projectId,
+      userId: user.id,
+      entityType: AuditEntityType.SPRINT,
+      entityId: sprintId,
+      action: AuditAction.DELETE,
+      changes: {
+        name: { old: sprint.name, new: null },
+      },
+    });
 
     return { success: true };
   }
@@ -199,13 +201,24 @@ export class SprintsService {
       throw new BadRequestException('Only PLANNED sprints can be started.');
     }
 
-    await this.assertNoActiveSprint(projectId);
+    const activeSprint = await this.prisma.sprint.findFirst({
+      where: {
+        projectId,
+        status: SprintStatus.ACTIVE,
+      },
+    });
 
-    return this.prisma.sprint.update({
+    if (activeSprint) {
+      throw new BadRequestException(
+        `Cannot start sprint because another sprint is already active: "${activeSprint.name}".`,
+      );
+    }
+
+    const updated = await this.prisma.sprint.update({
       where: { id: sprintId },
       data: {
         status: SprintStatus.ACTIVE,
-        startDate: sprint.startDate ?? new Date(),
+        startDate: new Date(),
       },
       include: {
         _count: {
@@ -213,13 +226,26 @@ export class SprintsService {
         },
       },
     });
+
+    await this.auditLogsService.log({
+      projectId,
+      userId: user.id,
+      entityType: AuditEntityType.SPRINT,
+      entityId: sprintId,
+      action: AuditAction.UPDATE,
+      changes: {
+        status: { old: SprintStatus.PLANNED, new: SprintStatus.ACTIVE },
+      },
+    });
+
+    return updated;
   }
 
   async complete(
     user: User,
     projectId: string,
     sprintId: string,
-    moveToBacklog: boolean = true,
+    moveToBacklog: boolean = false,
   ) {
     await this.projectsService.validateProjectRole(
       user.id,
@@ -253,6 +279,17 @@ export class SprintsService {
           endDate: new Date(),
         },
       });
+    });
+
+    await this.auditLogsService.log({
+      projectId,
+      userId: user.id,
+      entityType: AuditEntityType.SPRINT,
+      entityId: sprintId,
+      action: AuditAction.UPDATE,
+      changes: {
+        status: { old: SprintStatus.ACTIVE, new: SprintStatus.COMPLETED },
+      },
     });
 
     return this.findOne(user, projectId, sprintId);

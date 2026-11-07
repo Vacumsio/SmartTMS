@@ -5,11 +5,19 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { MoveTaskDto } from './dto/move-task.dto';
 import { AddTaskToSprintDto } from '../sprints/dto/add-task-to-sprint.dto';
-import { TaskStatus, Priority, TaskType, SprintStatus } from '@prisma/client';
+import {
+  TaskStatus,
+  Priority,
+  TaskType,
+  SprintStatus,
+  AuditEntityType,
+  AuditAction,
+} from '@prisma/client';
 import type { User, Tag as PrismaTag } from '@prisma/client';
 
 const TASK_TYPE_RANK: Record<TaskType, number> = {
@@ -37,6 +45,7 @@ export class TasksService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly projectsService: ProjectsService,
+    private readonly auditLogsService: AuditLogsService,
   ) {}
 
   private mapTaskWithTags<T extends TaskWithTags>(
@@ -208,6 +217,40 @@ export class TasksService {
     }
   }
 
+  private computeChanges<T extends object>(
+    oldTask: T,
+    newTask: T,
+  ): Record<string, { old: unknown; new: unknown }> | null {
+    const changes: Record<string, { old: unknown; new: unknown }> = {};
+
+    const oldRecord = oldTask as Record<string, unknown>;
+    const newRecord = newTask as Record<string, unknown>;
+
+    const fields = [
+      'title',
+      'description',
+      'status',
+      'priority',
+      'taskType',
+      'parentId',
+      'sprintId',
+      'assigneeId',
+      'estimateMinutes',
+      'sortOrder',
+    ];
+
+    for (const field of fields) {
+      const oldValue = oldRecord[field];
+      const newValue = newRecord[field];
+
+      if (oldValue !== newValue) {
+        changes[field] = { old: oldValue, new: newValue };
+      }
+    }
+
+    return Object.keys(changes).length > 0 ? changes : null;
+  }
+
   async create(user: User, projectId: string, dto: CreateTaskDto) {
     await this.projectsService.validateProjectRole(
       user.id,
@@ -272,6 +315,15 @@ export class TasksService {
           },
         },
       },
+    });
+
+    await this.auditLogsService.log({
+      projectId,
+      userId: user.id,
+      entityType: AuditEntityType.TASK,
+      entityId: created.id,
+      action: AuditAction.CREATE,
+      changes: null,
     });
 
     return this.mapTaskWithTags(created);
@@ -494,6 +546,19 @@ export class TasksService {
       },
     });
 
+    const changes = this.computeChanges(existing, updated);
+
+    if (changes) {
+      await this.auditLogsService.log({
+        projectId,
+        userId: user.id,
+        entityType: AuditEntityType.TASK,
+        entityId: taskId,
+        action: AuditAction.UPDATE,
+        changes,
+      });
+    }
+
     return this.mapTaskWithTags(updated);
   }
 
@@ -504,7 +569,7 @@ export class TasksService {
       'member',
     );
 
-    await this.getTaskInProject(projectId, taskId);
+    const existing = await this.getTaskInProject(projectId, taskId);
 
     const updated = await this.prisma.task.update({
       where: { id: taskId },
@@ -542,6 +607,19 @@ export class TasksService {
       },
     });
 
+    const changes = this.computeChanges(existing, updated);
+
+    if (changes) {
+      await this.auditLogsService.log({
+        projectId,
+        userId: user.id,
+        entityType: AuditEntityType.TASK,
+        entityId: taskId,
+        action: AuditAction.UPDATE,
+        changes,
+      });
+    }
+
     return this.mapTaskWithTags(updated);
   }
 
@@ -552,7 +630,7 @@ export class TasksService {
       'member',
     );
 
-    await this.getTaskInProject(projectId, taskId);
+    const existing = await this.getTaskInProject(projectId, taskId);
 
     try {
       await this.prisma.task.delete({
@@ -568,6 +646,18 @@ export class TasksService {
 
       throw error;
     }
+
+    await this.auditLogsService.log({
+      projectId,
+      userId: user.id,
+      entityType: AuditEntityType.TASK,
+      entityId: taskId,
+      action: AuditAction.DELETE,
+      changes: {
+        title: { old: existing.title, new: null },
+        status: { old: existing.status, new: null },
+      },
+    });
 
     return { success: true };
   }
@@ -636,6 +726,17 @@ export class TasksService {
       },
     });
 
+    await this.auditLogsService.log({
+      projectId,
+      userId: user.id,
+      entityType: AuditEntityType.TASK,
+      entityId: taskId,
+      action: AuditAction.UPDATE,
+      changes: {
+        sprintId: { old: null, new: dto.sprintId },
+      },
+    });
+
     return this.mapTaskWithTags(updated);
   }
 
@@ -684,6 +785,17 @@ export class TasksService {
             children: true,
           },
         },
+      },
+    });
+
+    await this.auditLogsService.log({
+      projectId,
+      userId: user.id,
+      entityType: AuditEntityType.TASK,
+      entityId: taskId,
+      action: AuditAction.UPDATE,
+      changes: {
+        sprintId: { old: task.sprintId, new: null },
       },
     });
 
