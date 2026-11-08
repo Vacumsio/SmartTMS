@@ -131,6 +131,7 @@ model User {
   uploadedAttachments     TaskAttachment[]    @relation("AttachmentUploadedBy")
   timeEntries             TimeEntry[]         @relation("TimeEntryUser")
   auditLogs               AuditLog[]          @relation("AuditLogUser")
+  notifications           Notification[]      @relation("UserNotifications")
 
   @@map("users")
 }
@@ -415,6 +416,36 @@ model AuditLog {
   @@index([createdAt])
   @@index([projectId, createdAt])
   @@map("audit_logs")
+}
+
+enum NotificationType {
+  TASK_ASSIGNED     @map("task_assigned")
+  TASK_COMPLETED    @map("task_completed")
+  COMMENT_ADDED     @map("comment_added")
+  SPRINT_COMPLETED  @map("sprint_completed")
+
+  @@map("notification_type")
+}
+
+model Notification {
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @map("user_id") @db.Uuid
+  projectId       String           @map("project_id") @db.Uuid
+  type            NotificationType
+  title           String
+  body            String?
+  relatedEntityType String?        @map("related_entity_type")
+  relatedEntityId String?          @map("related_entity_id") @db.Uuid
+  isRead          Boolean          @default(false) @map("is_read")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, isRead])
+  @@index([projectId])
+  @@index([createdAt])
+  @@map("notifications")
 }
 
 model TestSuite {

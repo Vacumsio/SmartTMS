@@ -8,6 +8,7 @@
         <router-link to="/projects">Projects</router-link>
       </nav>
       <div class="header-right">
+        <NotificationBell />
         <span v-if="authStore.user">{{ authStore.user.email }}</span>
         <span v-else class="loading-user">Loading...</span>
         <button @click="logout">Logout</button>
@@ -23,6 +24,7 @@
 import { onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
+import NotificationBell from './NotificationBell.vue';
 
 const authStore = useAuthStore();
 const router = useRouter();
@@ -78,7 +80,7 @@ function logout() {
 .header-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
 }
 
 .loading-user {

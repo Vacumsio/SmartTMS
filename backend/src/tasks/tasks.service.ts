@@ -6,6 +6,10 @@ import {
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import {
+  NotificationsService,
+  CreateNotificationInput,
+} from '../notifications/notifications.service';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { MoveTaskDto } from './dto/move-task.dto';
@@ -17,6 +21,7 @@ import {
   SprintStatus,
   AuditEntityType,
   AuditAction,
+  NotificationType,
 } from '@prisma/client';
 import type { User, Tag as PrismaTag } from '@prisma/client';
 
@@ -46,6 +51,7 @@ export class TasksService {
     private readonly prisma: PrismaService,
     private readonly projectsService: ProjectsService,
     private readonly auditLogsService: AuditLogsService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   private mapTaskWithTags<T extends TaskWithTags>(
@@ -326,6 +332,18 @@ export class TasksService {
       changes: null,
     });
 
+    if (created.assigneeId && created.assigneeId !== user.id) {
+      await this.notificationsService.create({
+        userId: created.assigneeId,
+        projectId,
+        type: NotificationType.TASK_ASSIGNED,
+        title: `Task assigned: ${created.title}`,
+        body: `Assigned by ${user.name}`,
+        relatedEntityType: 'task',
+        relatedEntityId: created.id,
+      });
+    }
+
     return this.mapTaskWithTags(created);
   }
 
@@ -559,6 +577,56 @@ export class TasksService {
       });
     }
 
+    const notificationInputs: CreateNotificationInput[] = [];
+
+    if (
+      dto.assigneeId !== undefined &&
+      updated.assigneeId &&
+      updated.assigneeId !== user.id &&
+      existing.assigneeId !== updated.assigneeId
+    ) {
+      notificationInputs.push({
+        userId: updated.assigneeId,
+        projectId,
+        type: NotificationType.TASK_ASSIGNED,
+        title: `Task assigned: ${updated.title}`,
+        body: `Assigned by ${user.name}`,
+        relatedEntityType: 'task',
+        relatedEntityId: updated.id,
+      });
+    }
+
+    if (
+      updated.status === TaskStatus.DONE &&
+      existing.status !== TaskStatus.DONE
+    ) {
+      const recipients = new Set<string>();
+
+      if (updated.createdById !== user.id) {
+        recipients.add(updated.createdById);
+      }
+
+      if (updated.assigneeId && updated.assigneeId !== user.id) {
+        recipients.add(updated.assigneeId);
+      }
+
+      for (const recipientId of recipients) {
+        notificationInputs.push({
+          userId: recipientId,
+          projectId,
+          type: NotificationType.TASK_COMPLETED,
+          title: `Task completed: ${updated.title}`,
+          body: `Completed by ${user.name}`,
+          relatedEntityType: 'task',
+          relatedEntityId: updated.id,
+        });
+      }
+    }
+
+    if (notificationInputs.length > 0) {
+      await this.notificationsService.createMany(notificationInputs);
+    }
+
     return this.mapTaskWithTags(updated);
   }
 
@@ -618,6 +686,39 @@ export class TasksService {
         action: AuditAction.UPDATE,
         changes,
       });
+    }
+
+    if (
+      updated.status === TaskStatus.DONE &&
+      existing.status !== TaskStatus.DONE
+    ) {
+      const recipients = new Set<string>();
+
+      if (updated.createdById !== user.id) {
+        recipients.add(updated.createdById);
+      }
+
+      if (updated.assigneeId && updated.assigneeId !== user.id) {
+        recipients.add(updated.assigneeId);
+      }
+
+      if (recipients.size > 0) {
+        const notificationInputs: CreateNotificationInput[] = [];
+
+        for (const recipientId of recipients) {
+          notificationInputs.push({
+            userId: recipientId,
+            projectId,
+            type: NotificationType.TASK_COMPLETED,
+            title: `Task completed: ${updated.title}`,
+            body: `Completed by ${user.name}`,
+            relatedEntityType: 'task',
+            relatedEntityId: updated.id,
+          });
+        }
+
+        await this.notificationsService.createMany(notificationInputs);
+      }
     }
 
     return this.mapTaskWithTags(updated);

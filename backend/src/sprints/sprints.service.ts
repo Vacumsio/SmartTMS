@@ -6,9 +6,18 @@ import {
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import {
+  NotificationsService,
+  CreateNotificationInput,
+} from '../notifications/notifications.service';
 import { CreateSprintDto } from './dto/create-sprint.dto';
 import { UpdateSprintDto } from './dto/update-sprint.dto';
-import { SprintStatus, AuditEntityType, AuditAction } from '@prisma/client';
+import {
+  SprintStatus,
+  AuditEntityType,
+  AuditAction,
+  NotificationType,
+} from '@prisma/client';
 import type { User } from '@prisma/client';
 
 @Injectable()
@@ -17,6 +26,7 @@ export class SprintsService {
     private readonly prisma: PrismaService,
     private readonly projectsService: ProjectsService,
     private readonly auditLogsService: AuditLogsService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   private async getSprintInProject(projectId: string, sprintId: string) {
@@ -291,6 +301,37 @@ export class SprintsService {
         status: { old: SprintStatus.ACTIVE, new: SprintStatus.COMPLETED },
       },
     });
+
+    const members = await this.prisma.projectMember.findMany({
+      where: { projectId },
+      select: {
+        userId: true,
+      },
+    });
+
+    const recipients = members
+      .map((member) => member.userId)
+      .filter((memberUserId) => memberUserId !== user.id);
+
+    if (recipients.length > 0) {
+      const notificationInputs: CreateNotificationInput[] = recipients.map(
+        (recipientId) => ({
+          userId: recipientId,
+          projectId,
+          type: NotificationType.SPRINT_COMPLETED,
+          title: `Sprint completed: ${sprint.name}`,
+          body: sprint.goal
+            ? sprint.goal.length > 200
+              ? `${sprint.goal.slice(0, 200)}...`
+              : sprint.goal
+            : undefined,
+          relatedEntityType: 'sprint',
+          relatedEntityId: sprintId,
+        }),
+      );
+
+      await this.notificationsService.createMany(notificationInputs);
+    }
 
     return this.findOne(user, projectId, sprintId);
   }

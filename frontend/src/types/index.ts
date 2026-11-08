@@ -157,6 +157,33 @@ export interface AuditLog {
   };
 }
 
+export type NotificationType =
+  | 'task_assigned'
+  | 'task_completed'
+  | 'comment_added'
+  | 'sprint_completed';
+
+export interface Notification {
+  id: string;
+  userId: string;
+  projectId: string;
+  type: NotificationType;
+  title: string;
+  body: string | null;
+  relatedEntityType: string | null;
+  relatedEntityId: string | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface NotificationListResponse {
+  items: Notification[];
+  total: number;
+  unreadCount: number;
+  limit: number;
+  offset: number;
+}
+
 export interface Task {
   id: string;
   projectId: string;

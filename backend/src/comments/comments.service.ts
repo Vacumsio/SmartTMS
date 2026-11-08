@@ -5,8 +5,13 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
+import {
+  NotificationsService,
+  CreateNotificationInput,
+} from '../notifications/notifications.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { UpdateCommentDto } from './dto/update-comment.dto';
+import { NotificationType } from '@prisma/client';
 import type { User } from '@prisma/client';
 
 @Injectable()
@@ -14,6 +19,7 @@ export class CommentsService {
   constructor(
     private prisma: PrismaService,
     private projectsService: ProjectsService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   private async getTaskInProject(projectId: string, taskId: string) {
@@ -58,9 +64,9 @@ export class CommentsService {
       'member',
     );
 
-    await this.getTaskInProject(projectId, taskId);
+    const task = await this.getTaskInProject(projectId, taskId);
 
-    return this.prisma.taskComment.create({
+    const comment = await this.prisma.taskComment.create({
       data: {
         projectId,
         taskId,
@@ -77,6 +83,37 @@ export class CommentsService {
         },
       },
     });
+
+    const recipients = new Set<string>();
+
+    if (task.createdById !== user.id) {
+      recipients.add(task.createdById);
+    }
+
+    if (task.assigneeId && task.assigneeId !== user.id) {
+      recipients.add(task.assigneeId);
+    }
+
+    if (recipients.size > 0) {
+      const notificationInputs: CreateNotificationInput[] = [];
+
+      for (const recipientId of recipients) {
+        notificationInputs.push({
+          userId: recipientId,
+          projectId,
+          type: NotificationType.COMMENT_ADDED,
+          title: `New comment on task: ${task.title}`,
+          body:
+            dto.body.length > 200 ? `${dto.body.slice(0, 200)}...` : dto.body,
+          relatedEntityType: 'task',
+          relatedEntityId: taskId,
+        });
+      }
+
+      await this.notificationsService.createMany(notificationInputs);
+    }
+
+    return comment;
   }
 
   async findAll(user: User, projectId: string, taskId: string) {
