@@ -94,6 +94,34 @@ export class TasksService {
     return (lastTask?.sortOrder ?? 0) + 1000;
   }
 
+  private async assertAssigneeIsMember(
+    projectId: string,
+    assigneeId?: string | null,
+  ): Promise<void> {
+    if (!assigneeId) {
+      return;
+    }
+
+    const member = await this.prisma.projectMember.findUnique({
+      where: {
+        projectId_userId: {
+          projectId,
+          userId: assigneeId,
+        },
+      },
+    });
+
+    if (!member) {
+      throw new BadRequestException(
+        'Assignee must be a member of this project',
+      );
+    }
+
+    if (member.role === 'viewer') {
+      throw new BadRequestException('Viewer cannot be assigned to a task');
+    }
+  }
+
   private async getTaskInProject(projectId: string, taskId: string) {
     const task = await this.prisma.task.findFirst({
       where: {
@@ -275,6 +303,10 @@ export class TasksService {
       await this.assertSprintValid(projectId, dto.sprintId);
     }
 
+    if (dto.assigneeId) {
+      await this.assertAssigneeIsMember(projectId, dto.assigneeId);
+    }
+
     const sortOrder =
       dto.sortOrder ?? (await this.getNextSortOrder(projectId, status));
 
@@ -294,6 +326,13 @@ export class TasksService {
         estimateMinutes: dto.estimateMinutes,
       },
       include: {
+        assignee: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
         taskTags: {
           include: { tag: true },
         },
@@ -358,6 +397,13 @@ export class TasksService {
       where: { projectId },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
       include: {
+        assignee: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
         taskTags: {
           include: { tag: true },
         },
@@ -403,6 +449,13 @@ export class TasksService {
         projectId,
       },
       include: {
+        assignee: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
         taskTags: {
           include: { tag: true },
         },
@@ -520,6 +573,10 @@ export class TasksService {
       await this.assertSprintValid(projectId, dto.sprintId);
     }
 
+    if (dto.assigneeId !== undefined) {
+      await this.assertAssigneeIsMember(projectId, dto.assigneeId);
+    }
+
     const updated = await this.prisma.task.update({
       where: { id: taskId },
       data: {
@@ -535,6 +592,13 @@ export class TasksService {
         estimateMinutes: dto.estimateMinutes,
       },
       include: {
+        assignee: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
         taskTags: {
           include: { tag: true },
         },
@@ -646,6 +710,13 @@ export class TasksService {
         sortOrder: dto.sortOrder,
       },
       include: {
+        assignee: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
         taskTags: {
           include: { tag: true },
         },
@@ -798,6 +869,13 @@ export class TasksService {
         sprintId: dto.sprintId,
       },
       include: {
+        assignee: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
         taskTags: {
           include: { tag: true },
         },
@@ -860,6 +938,13 @@ export class TasksService {
         sprintId: null,
       },
       include: {
+        assignee: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
         taskTags: {
           include: { tag: true },
         },

@@ -195,6 +195,11 @@ export interface Task {
   status: TaskStatus;
   priority: TaskPriority;
   assigneeId: string | null;
+  assignee?: {
+    id: string;
+    name: string;
+    email: string;
+  } | null;
   createdById: string;
   sortOrder: number;
   estimateMinutes: number | null;

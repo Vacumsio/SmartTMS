@@ -63,6 +63,20 @@
 
         <div class="form-row">
           <div class="form-group">
+            <label>Assignee</label>
+            <select v-model="form.assigneeId">
+              <option value="">Unassigned</option>
+              <option
+                v-for="member in assignableMembers"
+                :key="member.userId"
+                :value="member.userId"
+              >
+                {{ member.user.name }} ({{ member.user.email }})
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
             <label>Estimate</label>
             <input
               v-model="form.estimate"
@@ -130,6 +144,7 @@ import { computed, reactive, ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useTasks } from '../composables/useTasks';
 import { useTags } from '../composables/useTags';
+import { useProjectMembers } from '../composables/useProjectMembers';
 import { formatMinutes, parseDurationInput } from '../utils/time';
 import type { Task, TaskPriority, TaskStatus, TaskType, Tag } from '../types';
 
@@ -149,6 +164,7 @@ const route = useRoute();
 const projectId = computed(() => route.params.projectId as string);
 
 const { createTask, updateTask } = useTasks(projectId.value);
+const { members, fetchMembers } = useProjectMembers(projectId.value);
 const { tags, fetchTags, addTagToTask, removeTagFromTask, getTaskTags } =
   useTags(projectId.value);
 
@@ -170,6 +186,12 @@ const availableTags = computed(() => {
   return tags.value.filter((t) => !selectedIds.has(t.id));
 });
 
+const assignableMembers = computed(() => {
+  return members.value.filter(
+    (member) => member.role === 'member' || member.role === 'owner',
+  );
+});
+
 const parsedEstimate = computed(() => parseDurationInput(form.estimate));
 
 const estimatePreview = computed(() => {
@@ -180,7 +202,7 @@ const estimatePreview = computed(() => {
 });
 
 onMounted(async () => {
-  await fetchTags();
+  await Promise.all([fetchTags(), fetchMembers()]);
 
   if (props.task) {
     try {
@@ -213,6 +235,7 @@ const form = reactive({
   priority: props.task?.priority || ('MEDIUM' as TaskPriority),
   taskType: props.task?.taskType || ('TASK' as TaskType),
   parentId: props.task?.parentId || '',
+  assigneeId: props.task?.assigneeId || '',
   estimate:
     props.task?.estimateMinutes !== null &&
     props.task?.estimateMinutes !== undefined
@@ -244,6 +267,7 @@ async function submit() {
       taskType: form.taskType,
       parentId: form.parentId || undefined,
       sprintId: props.defaultSprintId || undefined,
+      assigneeId: form.assigneeId || undefined,
       estimateMinutes,
     };
 

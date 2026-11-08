@@ -23,6 +23,10 @@
 
     <div v-if="task.sprintId" class="task-sprint">🏃 In Sprint</div>
 
+    <div v-if="task.assignee" class="task-assignee">
+      👤 {{ task.assignee.name }}
+    </div>
+
     <div v-if="task.tags && task.tags.length > 0" class="task-tags">
       <span
         v-for="tag in task.tags"
@@ -192,6 +196,12 @@ function onAddToSprint(event: Event) {
 .task-sprint {
   font-size: 12px;
   color: #28a745;
+  margin-bottom: 6px;
+}
+
+.task-assignee {
+  font-size: 12px;
+  color: #555;
   margin-bottom: 6px;
 }
 
