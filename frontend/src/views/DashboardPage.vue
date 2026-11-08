@@ -8,7 +8,7 @@
       </button>
     </div>
 
-    <div v-if="loading && !data" class="loading">Loading dashboard...</div>
+    <LoadingState v-if="loading" text="Loading data..." />
 
     <div v-else-if="error" class="error">{{ error }}</div>
 
@@ -435,12 +435,6 @@ const activityChartOptions: ChartOptions<'bar'> = {
 .btn-refresh:disabled {
   background: #ccc;
   cursor: not-allowed;
-}
-
-.loading,
-.error {
-  padding: 20px;
-  text-align: center;
 }
 
 .error {

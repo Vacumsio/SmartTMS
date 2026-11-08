@@ -32,9 +32,7 @@
         </div>
       </div>
 
-      <div v-if="loading && notifications.length === 0" class="state">
-        Loading...
-      </div>
+      <LoadingState v-if="loading" text="Loading data..." />
 
       <div v-else-if="error" class="state error">
         {{ error }}
@@ -123,7 +121,7 @@ async function openNotification(notification: Notification): Promise<void> {
     try {
       await markAsRead(notification.id);
     } catch (e: unknown) {
-      alert(e instanceof Error ? e.message : 'Failed to mark notification');
+      console.error('Failed to mark notification as read', e);
     }
   }
 }
@@ -132,7 +130,7 @@ async function markAll(): Promise<void> {
   try {
     await markAllAsRead();
   } catch (e: unknown) {
-    alert(e instanceof Error ? e.message : 'Failed to mark all notifications');
+    console.error('Failed to mark all notifications', e);
   }
 }
 
@@ -140,7 +138,7 @@ async function remove(notificationId: string): Promise<void> {
   try {
     await removeNotification(notificationId);
   } catch (e: unknown) {
-    alert(e instanceof Error ? e.message : 'Failed to delete notification');
+    console.error('Failed to delete notification', e);
   }
 }
 

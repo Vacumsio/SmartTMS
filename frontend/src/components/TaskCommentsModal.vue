@@ -6,7 +6,7 @@
         <span class="task-title">{{ task.title }}</span>
       </div>
 
-      <div v-if="loading" class="loading">Loading...</div>
+      <LoadingState v-if="loading" text="Loading data..." />
       <div v-else-if="error" class="error">{{ error }}</div>
 
       <div v-else class="comments-list">
@@ -148,7 +148,7 @@ async function submitComment() {
     await createComment(newCommentBody.value.trim());
     newCommentBody.value = '';
   } catch (e: any) {
-    alert(e.message);
+    console.error('Comment creation failed', e);
   } finally {
     submitting.value = false;
   }
@@ -171,7 +171,7 @@ async function saveEdit() {
     await updateComment(editingCommentId.value, editBody.value.trim());
     cancelEdit();
   } catch (e: any) {
-    alert(e.message);
+    console.error('Update comment failed', e);
   }
 }
 
@@ -181,7 +181,7 @@ async function removeComment(commentId: string) {
   try {
     await deleteComment(commentId);
   } catch (e: any) {
-    alert(e.message);
+    console.error('Delete comment failed', e);
   }
 }
 </script>
@@ -356,12 +356,6 @@ async function removeComment(commentId: string) {
 .comment-form .btn-primary:disabled {
   background: #ccc;
   cursor: not-allowed;
-}
-
-.loading {
-  color: #666;
-  text-align: center;
-  padding: 20px;
 }
 
 .error {

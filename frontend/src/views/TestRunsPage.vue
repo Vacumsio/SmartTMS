@@ -7,7 +7,7 @@
       </button>
     </div>
 
-    <div v-if="loading" class="loading">Loading...</div>
+    <LoadingState v-if="loading" text="Loading data..." />
     <div v-else-if="error" class="error">{{ error }}</div>
 
     <div v-else class="runs-list">
@@ -83,7 +83,7 @@ async function removeRun(run: TestRun) {
   try {
     await deleteRun(run.id);
   } catch (e: any) {
-    alert(e.message);
+    console.error('Delete run failed', e);
   }
 }
 
@@ -195,10 +195,6 @@ function formatDate(dateStr: string) {
   color: #999;
   text-align: center;
   padding: 20px;
-}
-
-.loading {
-  color: #666;
 }
 
 .error {

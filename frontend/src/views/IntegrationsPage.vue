@@ -7,7 +7,7 @@
       </button>
     </div>
 
-    <div v-if="loading" class="loading">Loading...</div>
+    <LoadingState v-if="loading" text="Loading data..." />
     <div v-else-if="error" class="error">{{ error }}</div>
     <div v-else class="integrations-list">
       <div v-if="integrations.length === 0" class="empty">
@@ -261,9 +261,7 @@ async function trigger(integration: CiIntegration) {
   padding: 40px;
 }
 
-.loading {
-  color: #666;
-}
+
 
 .error {
   color: #dc3545;

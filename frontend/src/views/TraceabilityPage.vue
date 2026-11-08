@@ -4,7 +4,7 @@
       <h2>Traceability Matrix</h2>
     </div>
 
-    <div v-if="loading || loadingMembers" class="loading">Loading...</div>
+    <LoadingState v-if="loading || loadingMembers">Loading...</LoadingState>
     <div v-else-if="error" class="error">{{ error }}</div>
 
     <template v-else-if="matrix">
@@ -705,7 +705,7 @@ async function addLink(taskId: string, testCaseId: string) {
     await createLink(taskId, testCaseId);
     closeDropdown();
   } catch (e: any) {
-    alert(e.message);
+    console.error('Add link failed', e);
   }
 }
 
@@ -723,7 +723,7 @@ async function unlink(taskId: string, testCaseId: string) {
       await removeLink(link.linkId);
     }
   } catch (e: any) {
-    alert(e.message);
+    console.error('Unlink failed', e);
   }
 }
 </script>
@@ -1035,10 +1035,6 @@ async function unlink(taskId: string, testCaseId: string) {
   color: #999;
   text-align: center;
   padding: 40px;
-}
-
-.loading {
-  color: #666;
 }
 
 .error {

@@ -7,7 +7,7 @@
       </button>
     </div>
 
-    <div v-if="loading || loadingMembers" class="loading">Loading...</div>
+    <LoadingState  v-if="loading || loadingMembers">Loading...</LoadingState>
     <div v-else-if="error" class="error">{{ error }}</div>
 
     <div v-else class="tags-content">
@@ -294,7 +294,7 @@ async function removeTag(tag: Tag) {
   try {
     await deleteTag(tag.id);
   } catch (e: unknown) {
-    alert(e instanceof Error ? e.message : 'Failed to delete tag');
+    console.error('Delete tag failed', e);
   }
 }
 </script>
@@ -378,9 +378,6 @@ async function removeTag(tag: Tag) {
   padding: 40px;
 }
 
-.loading {
-  color: #666;
-}
 
 .error {
   color: #dc3545;

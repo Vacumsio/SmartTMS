@@ -27,7 +27,7 @@
         </div>
       </div>
 
-      <div v-if="loading" class="loading">Loading...</div>
+      <LoadingState v-if="loading" text="Loading data..." />
       <div v-else-if="error" class="error">{{ error }}</div>
 
       <div v-else class="time-tracking-content">
@@ -161,6 +161,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import { useNotification } from '../composables/useNotification';
 import { useTimeEntries } from '../composables/useTimeEntries';
 import { useProjectMembers } from '../composables/useProjectMembers';
 import { useAuthStore } from '../stores/auth';
@@ -198,6 +199,8 @@ const {
 const { myRole, fetchMembers } = useProjectMembers(projectId.value);
 
 const currentUserId = computed(() => authStore.user?.id || '');
+
+const { show: showToast } = useNotification();
 
 const form = reactive({
   duration: '',
@@ -275,7 +278,7 @@ async function submitEntry() {
 
     emit('updated');
   } catch (e: unknown) {
-    alert(e instanceof Error ? e.message : 'Failed to log time');
+    console.error('Log time failed', e);
   } finally {
     submitting.value = false;
   }
@@ -298,7 +301,7 @@ function cancelEdit() {
 async function saveEdit(entry: TimeEntry) {
   const durationMinutes = parseDurationInput(editForm.duration);
   if (durationMinutes === null || durationMinutes <= 0) {
-    alert('Invalid duration format');
+    showToast('Invalid duration format', 'error');
     return;
   }
 
@@ -311,7 +314,7 @@ async function saveEdit(entry: TimeEntry) {
     cancelEdit();
     emit('updated');
   } catch (e: unknown) {
-    alert(e instanceof Error ? e.message : 'Failed to update entry');
+    console.error('Update entry failed', e);
   }
 }
 
@@ -322,7 +325,7 @@ async function removeEntry(entryId: string) {
     await deleteEntry(entryId);
     emit('updated');
   } catch (e: unknown) {
-    alert(e instanceof Error ? e.message : 'Failed to delete entry');
+    console.error('Delete entry failed', e);
   }
 }
 </script>
@@ -615,11 +618,7 @@ async function removeEntry(entryId: string) {
   cursor: pointer;
 }
 
-.loading {
-  color: #666;
-  text-align: center;
-  padding: 20px;
-}
+
 
 .error {
   color: #dc3545;

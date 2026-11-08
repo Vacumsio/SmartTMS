@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div v-if="loading || tasksLoading" class="loading">Loading...</div>
+    <LoadingState v-if="loading || tasksLoading">Loading...</LoadingState>
     <div v-else-if="error" class="error">{{ error }}</div>
 
     <template v-else-if="sprint">
@@ -260,7 +260,7 @@ async function removeTask(task: Task) {
   try {
     await deleteTask(task.id);
   } catch (e: any) {
-    alert(e.message);
+    console.error('Delete task failed', e);
   }
 }
 
@@ -274,7 +274,7 @@ async function handleDrop(
   try {
     await moveTask(taskId, newStatus, newSortOrder);
   } catch (e: any) {
-    alert(`Failed to move task: ${e.message}`);
+    console.error('Move task failed', e);
     await fetchTasks();
   }
 }
@@ -507,10 +507,6 @@ function formatDate(dateStr: string) {
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
   align-items: start;
-}
-
-.loading {
-  color: #666;
 }
 
 .error {

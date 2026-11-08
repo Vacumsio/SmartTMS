@@ -4,7 +4,7 @@
       <h3>Task Links</h3>
       <p class="task-title">Task: {{ task.title }}</p>
 
-      <div v-if="loading" class="loading">Loading...</div>
+      <LoadingState v-if="loading" text="Loading data..." />
       <div v-else-if="error" class="error">{{ error }}</div>
 
       <div v-else>
@@ -122,7 +122,7 @@ async function addLink() {
     newLink.targetTaskId = '';
     emit('updated');
   } catch (e: any) {
-    alert(e.message);
+    console.error('Add link failed', e);
   }
 }
 
@@ -133,7 +133,7 @@ async function removeLink(linkId: string) {
     await deleteLink(linkId);
     emit('updated');
   } catch (e: any) {
-    alert(e.message);
+    console.error('Remove link failed', e);
   }
 }
 </script>
@@ -258,10 +258,6 @@ async function removeLink(linkId: string) {
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
-}
-
-.loading {
-  color: #666;
 }
 
 .error {

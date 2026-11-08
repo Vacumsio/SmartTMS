@@ -1,3 +1,5 @@
+import { useNotification } from '../composables/useNotification';
+
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/v1';
 
@@ -6,6 +8,9 @@ interface RequestOptions {
   body?: unknown;
   headers?: Record<string, string>;
 }
+
+// Получаем singleton экземпляр уведомлений
+const { show: showToast } = useNotification();
 
 async function request<T>(
   path: string,
@@ -28,34 +33,45 @@ async function request<T>(
 
   if (options.body) {
     if (isFormData) {
-      // FormData передаётся как есть, браузер сам установит
-      // Content-Type: multipart/form-data с правильным boundary
       body = options.body as FormData;
     } else {
       body = JSON.stringify(options.body);
     }
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: options.method || 'GET',
-    headers,
-    body,
-  });
+  try {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      method: options.method || 'GET',
+      headers,
+      body,
+    });
 
-  if (!response.ok) {
-    const error = await response
-      .json()
-      .catch(() => ({ message: 'Request failed' }));
-    throw new Error(error.message || `HTTP ${response.status}`);
+    if (!response.ok) {
+      const errorData = await response
+        .json()
+        .catch(() => ({ message: 'Request failed' }));
+
+      const errorMessage = errorData.message || `HTTP ${response.status}`;
+
+      // АВТОМАТИЧЕСКИЙ ТОСТ ПРИ ОШИБКЕ СЕРВЕРА
+      showToast(errorMessage, 'error');
+
+      throw new Error(errorMessage);
+    }
+
+    const contentType = response.headers.get('content-type');
+    if (contentType && contentType.includes('application/json')) {
+      return response.json();
+    }
+
+    return (await response.text()) as unknown as T;
+  } catch (e: unknown) {
+    // Если ошибка уже была выброшена выше (network error), показываем её тоже
+    if (e instanceof TypeError) {
+      showToast('Network error: Cannot connect to server', 'error');
+    }
+    throw e;
   }
-
-  // Для download endpoint может прийти бинарный ответ
-  const contentType = response.headers.get('content-type');
-  if (contentType && contentType.includes('application/json')) {
-    return response.json();
-  }
-
-  return (await response.text()) as unknown as T;
 }
 
 export const api = {

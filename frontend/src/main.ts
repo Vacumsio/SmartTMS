@@ -1,12 +1,15 @@
 import { createApp } from 'vue';
-import { createPinia } from 'pinia';
 import App from './App.vue';
 import router from './router';
-import './style.css';
+import { createPinia } from 'pinia';
+import LoadingState from './components/LoadingState.vue'; // Импорт
 
 const app = createApp(App);
 
-app.use(createPinia());
 app.use(router);
+app.use(createPinia());
+
+// Регистрация глобального компонента
+app.component('LoadingState', LoadingState);
 
 app.mount('#app');

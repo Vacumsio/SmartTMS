@@ -32,7 +32,7 @@
       </div>
     </div>
 
-    <div v-if="loading" class="loading">Loading...</div>
+    <LoadingState v-if="loading" text="Loading data..." />
     <div v-else-if="error" class="error">{{ error }}</div>
 
     <div v-else class="audit-content">
@@ -347,11 +347,6 @@ function formatDateTime(dateStr: string): string {
   padding: 40px;
 }
 
-.loading {
-  color: #666;
-  text-align: center;
-  padding: 20px;
-}
 
 .error {
   color: #dc3545;

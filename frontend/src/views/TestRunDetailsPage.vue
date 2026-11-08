@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div v-if="loading && !run" class="loading">Loading...</div>
+    <LoadingState v-if="loading && !run">Loading...</LoadingState>
     <div v-else-if="error" class="error">{{ error }}</div>
 
     <template v-else-if="run">
@@ -222,7 +222,7 @@ async function completeRun() {
 
     await fetchRun(runId.value);
   } catch (e: any) {
-    alert(e.message);
+    console.error('Complete run failed', e);
   }
 }
 </script>
@@ -408,10 +408,6 @@ async function completeRun() {
 .error-cell {
   color: #dc3545;
   font-size: 12px;
-}
-
-.loading {
-  color: #666;
 }
 
 .error {

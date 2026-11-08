@@ -197,7 +197,4 @@ async function handleDeleteSuite(suite: TestSuite) {
   font-weight: 600;
 }
 
-.loading {
-  color: #666;
-}
 </style>

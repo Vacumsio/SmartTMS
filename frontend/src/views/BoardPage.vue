@@ -32,12 +32,10 @@
       </div>
     </div>
 
-    <div
+    <LoadingState
       v-if="loadingMembers || tasksLoading || sprintsLoading || tagsLoading"
-      class="loading"
-    >
-      Loading...
-    </div>
+      text="Loading board..."
+    />
 
     <template v-else>
       <div v-if="tasksError" class="error">{{ tasksError }}</div>
@@ -259,7 +257,7 @@ async function removeTask(task: Task) {
   try {
     await deleteTask(task.id);
   } catch (e: unknown) {
-    alert(e instanceof Error ? e.message : 'Failed to delete task');
+    console.error('Delete task failed', e);
   }
 }
 
@@ -273,8 +271,8 @@ async function handleDrop(
   try {
     await moveTask(taskId, newStatus, newSortOrder);
   } catch (e: unknown) {
-    alert(e instanceof Error ? e.message : 'Failed to move task');
-    await fetchTasks();
+    console.error('Move task failed', e);
+    await fetchTasks(); // Откатываем состояние при ошибке
   }
 }
 
@@ -282,7 +280,7 @@ async function addTaskToSprint(taskId: string, sprintId: string) {
   try {
     await addToSprint(taskId, sprintId);
   } catch (e: unknown) {
-    alert(e instanceof Error ? e.message : 'Failed to add task to sprint');
+    console.error('Add to sprint failed', e);
   }
 }
 
@@ -290,7 +288,7 @@ async function removeTaskFromSprint(taskId: string) {
   try {
     await removeFromSprint(taskId);
   } catch (e: unknown) {
-    alert(e instanceof Error ? e.message : 'Failed to remove task from sprint');
+    console.error('Remove from sprint failed', e);
   }
 }
 </script>
@@ -330,10 +328,6 @@ async function removeTaskFromSprint(taskId: string) {
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
   align-items: start;
-}
-
-.loading {
-  color: #666;
 }
 
 .error {

@@ -1,5 +1,8 @@
 <template>
   <div class="app-layout">
+    <!-- Глобальные тосты -->
+    <ToastContainer />
+
     <header class="header">
       <div class="header-left">
         <h1>SmartTMS</h1>
@@ -25,6 +28,7 @@ import { onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
 import NotificationBell from './NotificationBell.vue';
+import ToastContainer from './ToastContainer.vue';
 
 const authStore = useAuthStore();
 const router = useRouter();
@@ -56,6 +60,7 @@ function logout() {
   height: 60px;
   border-bottom: 1px solid #e0e0e0;
   background: #fff;
+  z-index: 100; /* Чтобы хедер был над тостами, если нужно, или наоборот */
 }
 
 .header-left h1 {

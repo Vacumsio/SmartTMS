@@ -27,7 +27,7 @@
       Your role: <strong>{{ myRole }}</strong>
     </div>
 
-    <div v-if="loading" class="loading">Loading...</div>
+    <LoadingState v-if="loading" text="Loading data..." />
     <div v-else-if="error" class="error">{{ error }}</div>
 
     <table v-else class="members-table">
@@ -118,7 +118,7 @@ async function addNewMember() {
     newMemberUserId.value = '';
     newMemberRole.value = 'member';
   } catch (e: any) {
-    alert(e.message);
+    console.error('Add member failed', e);
   }
 }
 
@@ -126,7 +126,7 @@ async function changeRole(userId: string, role: ProjectRole) {
   try {
     await updateMemberRole(userId, role);
   } catch (e: any) {
-    alert(e.message);
+    console.error('Change role failed', e);
   }
 }
 
@@ -136,7 +136,7 @@ async function removeUser(userId: string) {
   try {
     await removeMember(userId);
   } catch (e: any) {
-    alert(e.message);
+    console.error('Remove user failed', e);
   }
 }
 </script>
@@ -234,10 +234,6 @@ async function removeUser(userId: string) {
 
 .btn-link.danger {
   color: #dc3545;
-}
-
-.loading {
-  color: #666;
 }
 
 .error {

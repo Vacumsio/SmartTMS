@@ -6,7 +6,7 @@
         <span class="task-title">{{ task.title }}</span>
       </div>
 
-      <div v-if="loading" class="loading">Loading...</div>
+      <LoadingState v-if="loading" text="Loading data..." />
       <div v-else-if="error" class="error">{{ error }}</div>
 
       <div v-else class="attachments-content">
@@ -91,6 +91,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import { useNotification } from '../composables/useNotification';
 import { useAttachments } from '../composables/useAttachments';
 import { useProjectMembers } from '../composables/useProjectMembers';
 import { useAuthStore } from '../stores/auth';
@@ -125,6 +126,8 @@ const { myRole, fetchMembers } = useProjectMembers(projectId.value);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const currentUserId = computed(() => authStore.user?.id || '');
 
+const { show: showToast } = useNotification();
+
 onMounted(async () => {
   await Promise.all([fetchMembers(), fetchAttachments()]);
 });
@@ -141,7 +144,7 @@ async function onFileSelected(event: Event) {
 
   const maxSize = 10 * 1024 * 1024;
   if (file.size > maxSize) {
-    alert('File size exceeds 10 MB limit');
+    showToast('File size exceeds 10 MB limit', 'error');
     input.value = '';
     return;
   }
@@ -150,7 +153,7 @@ async function onFileSelected(event: Event) {
     await uploadAttachment(file);
     input.value = '';
   } catch (e: unknown) {
-    alert(e instanceof Error ? e.message : 'Failed to upload file');
+    // Ошибка сервера уже показала тост. Здесь просто сбрасываем input.
     input.value = '';
   }
 }
@@ -159,7 +162,7 @@ async function download(attachment: TaskAttachment) {
   try {
     await downloadAttachment(attachment);
   } catch (e: unknown) {
-    alert(e instanceof Error ? e.message : 'Failed to download file');
+    console.error('Download failed', e);
   }
 }
 
@@ -175,7 +178,7 @@ async function removeAttachment(attachmentId: string) {
   try {
     await deleteAttachment(attachmentId);
   } catch (e: unknown) {
-    alert(e instanceof Error ? e.message : 'Failed to delete attachment');
+    console.error('Delete failed', e);
   }
 }
 
@@ -371,12 +374,6 @@ function formatDate(dateStr: string): string {
   border: none;
   border-radius: 4px;
   cursor: pointer;
-}
-
-.loading {
-  color: #666;
-  text-align: center;
-  padding: 20px;
 }
 
 .error {

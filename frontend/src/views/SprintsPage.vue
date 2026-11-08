@@ -7,7 +7,7 @@
       </button>
     </div>
 
-    <div v-if="loading || loadingMembers" class="loading">Loading...</div>
+    <LoadingState v-if="loading || loadingMembers">Loading...</LoadingState>
     <div v-else-if="error" class="error">{{ error }}</div>
 
     <div v-else class="sprints-list">
@@ -168,7 +168,7 @@ async function start(sprint: Sprint) {
   try {
     await startSprint(sprint.id);
   } catch (e: any) {
-    alert(e.message);
+    console.error('Start sprint failed', e);
   }
 }
 
@@ -184,7 +184,7 @@ async function complete(sprint: Sprint) {
   try {
     await completeSprint(sprint.id, true);
   } catch (e: any) {
-    alert(e.message);
+    console.error('Complete sprint failed', e);
   }
 }
 
@@ -194,7 +194,7 @@ async function remove(sprint: Sprint) {
   try {
     await deleteSprint(sprint.id);
   } catch (e: any) {
-    alert(e.message);
+    console.error('Delete sprint failed', e);
   }
 }
 
@@ -339,9 +339,6 @@ function formatDate(dateStr: string) {
   padding: 40px;
 }
 
-.loading {
-  color: #666;
-}
 
 .error {
   color: #dc3545;
