@@ -1,7 +1,6 @@
 import {
   Injectable,
   NotFoundException,
-  BadRequestException,
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
@@ -9,12 +8,15 @@ import { ProjectsService } from '../projects/projects.service';
 import { CreateRequirementLinkDto } from './dto/create-requirement-link.dto';
 import { RequirementLinkType } from '@prisma/client';
 import type { User } from '@prisma/client';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import { AuditEntityType, AuditAction } from '@prisma/client';
 
 @Injectable()
 export class TraceabilityService {
   constructor(
     private prisma: PrismaService,
     private projectsService: ProjectsService,
+    private readonly auditLogsService: AuditLogsService,
   ) {}
 
   private async getTaskInProject(projectId: string, taskId: string) {
@@ -79,7 +81,7 @@ export class TraceabilityService {
       );
     }
 
-    return this.prisma.requirementLink.create({
+    const link = await this.prisma.requirementLink.create({
       data: {
         projectId,
         taskId: dto.taskId,
@@ -87,24 +89,22 @@ export class TraceabilityService {
         linkType,
         createdById: user.id,
       },
-      include: {
-        task: {
-          select: {
-            id: true,
-            title: true,
-            taskType: true,
-            status: true,
-          },
-        },
-        testCase: {
-          select: {
-            id: true,
-            title: true,
-            externalId: true,
-          },
-        },
+    });
+
+    await this.auditLogsService.log({
+      projectId,
+      userId: user.id,
+      entityType: AuditEntityType.REQUIREMENT_LINK,
+      entityId: link.id,
+      action: AuditAction.CREATE,
+      changes: {
+        taskId: { old: null, new: dto.taskId },
+        testCaseId: { old: null, new: dto.testCaseId },
+        linkType: { old: null, new: linkType },
       },
     });
+
+    return link;
   }
 
   async removeLink(user: User, projectId: string, linkId: string) {
@@ -127,6 +127,19 @@ export class TraceabilityService {
 
     await this.prisma.requirementLink.delete({
       where: { id: linkId },
+    });
+
+    await this.auditLogsService.log({
+      projectId,
+      userId: user.id,
+      entityType: AuditEntityType.REQUIREMENT_LINK,
+      entityId: linkId,
+      action: AuditAction.DELETE,
+      changes: {
+        taskId: { old: link.taskId, new: null },
+        testCaseId: { old: link.testCaseId, new: null },
+        linkType: { old: link.linkType, new: null },
+      },
     });
 
     return { success: true };

@@ -19,6 +19,7 @@ import { CommentsModule } from './comments/comments.module';
 import { AttachmentsModule } from './attachments/attachments.module';
 import { TimeEntriesModule } from './time-entries/time-entries.module';
 import { AuditLogsModule } from './audit-logs/audit-logs.module';
+import { NotificationsModule } from './notifications/notifications.module';
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { AuditLogsModule } from './audit-logs/audit-logs.module';
     CommentsModule,
     AttachmentsModule,
     TimeEntriesModule,
+    NotificationsModule,
     AuditLogsModule,
   ],
 })

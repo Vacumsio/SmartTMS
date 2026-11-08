@@ -8,12 +8,15 @@ import { ProjectsService } from '../projects/projects.service';
 import { CreateTestCaseDto } from './dto/create-test-case.dto';
 import { UpdateTestCaseDto } from './dto/update-test-case.dto';
 import type { User } from '@prisma/client';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import { AuditEntityType, AuditAction } from '@prisma/client';
 
 @Injectable()
 export class TestCasesService {
   constructor(
     private prisma: PrismaService,
     private projectsService: ProjectsService,
+    private readonly auditLogsService: AuditLogsService,
   ) {}
 
   async create(user: User, projectId: string, dto: CreateTestCaseDto) {
@@ -33,7 +36,7 @@ export class TestCasesService {
     }
 
     try {
-      return await this.prisma.testCase.create({
+      const testCase = await this.prisma.testCase.create({
         data: {
           projectId,
           title: dto.title,
@@ -58,6 +61,17 @@ export class TestCasesService {
           steps: true,
         },
       });
+
+      await this.auditLogsService.log({
+        projectId,
+        userId: user.id,
+        entityType: AuditEntityType.TEST_CASE,
+        entityId: testCase.id,
+        action: AuditAction.CREATE,
+        changes: null,
+      });
+
+      return testCase;
     } catch (error: any) {
       if (error.code === 'P2002') {
         throw new ConflictException(
@@ -133,7 +147,6 @@ export class TestCasesService {
 
     try {
       if (dto.steps) {
-        // Полная замена шагов для упрощения MVP
         await this.prisma.$transaction([
           this.prisma.testCaseStep.deleteMany({
             where: { testCaseId },
@@ -192,9 +205,20 @@ export class TestCasesService {
       'member',
     );
 
-    await this.findOne(user, projectId, testCaseId);
+    const existing = await this.findOne(user, projectId, testCaseId);
 
     await this.prisma.testCase.delete({ where: { id: testCaseId } });
+
+    await this.auditLogsService.log({
+      projectId,
+      userId: user.id,
+      entityType: AuditEntityType.TEST_CASE,
+      entityId: testCaseId,
+      action: AuditAction.DELETE,
+      changes: {
+        title: { old: existing.title, new: null },
+      },
+    });
 
     return { success: true };
   }

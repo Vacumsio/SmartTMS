@@ -8,6 +8,8 @@ import { ProjectsService } from '../projects/projects.service';
 import { CreateTestSuiteDto } from './dto/create-test-suite.dto';
 import { UpdateTestSuiteDto } from './dto/update-test-suite.dto';
 import type { User, TestSuite } from '@prisma/client';
+import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import { AuditEntityType, AuditAction } from '@prisma/client';
 
 export interface SuiteTreeNode extends TestSuite {
   children: SuiteTreeNode[];
@@ -18,6 +20,7 @@ export class TestSuitesService {
   constructor(
     private prisma: PrismaService,
     private projectsService: ProjectsService,
+    private readonly auditLogsService: AuditLogsService,
   ) {}
 
   private buildTree(suites: TestSuite[]): SuiteTreeNode[] {
@@ -78,15 +81,26 @@ export class TestSuitesService {
       }
     }
 
-    return this.prisma.testSuite.create({
+    const suite = await this.prisma.testSuite.create({
       data: {
         projectId,
+        parentId: dto.parentId,
         name: dto.name,
         description: dto.description,
-        parentId: dto.parentId,
         sortOrder: dto.sortOrder ?? 0,
       },
     });
+
+    await this.auditLogsService.log({
+      projectId,
+      userId: user.id,
+      entityType: AuditEntityType.TEST_SUITE,
+      entityId: suite.id,
+      action: AuditAction.CREATE,
+      changes: null,
+    });
+
+    return suite;
   }
 
   async findAll(user: User, projectId: string) {
@@ -167,9 +181,20 @@ export class TestSuitesService {
       'member',
     );
 
-    await this.findOne(user, projectId, suiteId);
+    const existing = await this.findOne(user, projectId, suiteId);
 
     await this.prisma.testSuite.delete({ where: { id: suiteId } });
+
+    await this.auditLogsService.log({
+      projectId,
+      userId: user.id,
+      entityType: AuditEntityType.TEST_SUITE,
+      entityId: suiteId,
+      action: AuditAction.DELETE,
+      changes: {
+        name: { old: existing.name, new: null },
+      },
+    });
 
     return { success: true };
   }

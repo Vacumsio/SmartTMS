@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
 import { AuditEntityType, AuditAction } from '@prisma/client';
@@ -27,6 +27,7 @@ export interface AuditLogFilters {
 export class AuditLogsService {
   constructor(
     private readonly prisma: PrismaService,
+    @Inject(forwardRef(() => ProjectsService))
     private readonly projectsService: ProjectsService,
   ) {}
 
