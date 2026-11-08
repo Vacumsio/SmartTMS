@@ -72,7 +72,7 @@ export class AiService {
     const vectorString = `[${taskVector.join(',')}]`;
 
     // 3. Ищем ближайшие тест-кейсы в той же таблице
-    // Используем оператор <=> (косинусное расстояние)
+    // ВАЖНО: Приводим параметры к нужным типам (::uuid), так как Prisma передает их как text/string
     const results = await this.prisma.$queryRaw<
       Array<{ id: string; title: string; distance: number }>
     >`
@@ -81,7 +81,7 @@ export class AiService {
         tc.title, 
         tc.embedding <=> ${vectorString}::vector AS distance
       FROM test_cases tc
-      WHERE tc.project_id = ${projectId}
+      WHERE tc.project_id = ${projectId}::uuid
         AND tc.embedding IS NOT NULL
       ORDER BY tc.embedding <=> ${vectorString}::vector ASC
       LIMIT ${limit};

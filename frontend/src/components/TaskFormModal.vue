@@ -4,6 +4,8 @@
       <h3>{{ isEdit ? 'Edit Task' : 'Create Task' }}</h3>
 
       <form @submit.prevent="submit">
+        <!-- === СОХРАНЕННЫЕ ПОЛЯ ИЗ ТВОЕЙ ВЕРСИИ === -->
+
         <div class="form-group">
           <label>Title *</label>
           <input v-model="form.title" required />
@@ -126,6 +128,53 @@
           </div>
         </div>
 
+        <!-- ==================== NEW SECTION: AI SUGGESTIONS ==================== -->
+        <div v-if="isEdit && props.task?.id" class="ai-suggestions-section">
+          <h4>🤖 Semantic Test Coverage Suggestions</h4>
+
+          <div v-if="suggestionsLoading" class="suggestions-loading">
+            Analyzing task content...
+          </div>
+
+          <div v-else-if="suggestionsError" class="suggestions-error">
+            {{ suggestionsError }}
+          </div>
+
+          <div v-else-if="suggestions.length === 0" class="suggestions-empty">
+            No semantically similar test cases found for this task.
+          </div>
+
+          <ul v-else class="suggestions-list">
+            <li
+              v-for="sug in suggestions"
+              :key="sug.testCaseId"
+              class="suggestion-item"
+            >
+              <div class="suggestion-info">
+                <span
+                  class="similarity-score"
+                  :class="getScoreClass(sug.similarityScore)"
+                >
+                  {{ (sug.similarityScore * 100).toFixed(1) }}% match
+                </span>
+                <span class="test-title">{{ sug.title }}</span>
+              </div>
+
+              <button
+                type="button"
+                class="btn-link-test"
+                :disabled="linkingInProgress[sug.testCaseId]"
+                @click="linkTestCase(sug.testCaseId)"
+              >
+                {{
+                  linkingInProgress[sug.testCaseId] ? 'Linking...' : '+ Link'
+                }}
+              </button>
+            </li>
+          </ul>
+        </div>
+        <!-- ===================================================================== -->
+
         <div v-if="error" class="error">{{ error }}</div>
 
         <div class="modal-actions">
@@ -140,11 +189,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, onMounted } from 'vue';
+import { computed, reactive, ref, onMounted, watch } from 'vue'; // Добавили watch
 import { useRoute } from 'vue-router';
 import { useTasks } from '../composables/useTasks';
 import { useTags } from '../composables/useTags';
 import { useProjectMembers } from '../composables/useProjectMembers';
+// НОВЫЕ ИМПОРТЫ ДЛЯ AI
+import { useTraceability } from '../composables/useTraceability';
+import { useAiSuggestions } from '../composables/useAiSuggestions';
 import { formatMinutes, parseDurationInput } from '../utils/time';
 import type { Task, TaskPriority, TaskStatus, TaskType, Tag } from '../types';
 
@@ -167,6 +219,15 @@ const { createTask, updateTask } = useTasks(projectId.value);
 const { members, fetchMembers } = useProjectMembers(projectId.value);
 const { tags, fetchTags, addTagToTask, removeTagFromTask, getTaskTags } =
   useTags(projectId.value);
+
+// НОВЫЕ ХУКИ
+const { createLink } = useTraceability(projectId.value);
+const {
+  suggestions,
+  loading: suggestionsLoading,
+  error: suggestionsError,
+  fetchSuggestions,
+} = useAiSuggestions();
 
 const isEdit = computed(() => !!props.task);
 
@@ -192,42 +253,10 @@ const assignableMembers = computed(() => {
   );
 });
 
-const parsedEstimate = computed(() => parseDurationInput(form.estimate));
+// Статус загрузки для кнопок линковки в AI секции
+const linkingInProgress = reactive<Record<string, boolean>>({});
 
-const estimatePreview = computed(() => {
-  if (!form.estimate) return '';
-  const minutes = parsedEstimate.value;
-  if (minutes === null) return 'Invalid format';
-  return `= ${formatMinutes(minutes)}`;
-});
-
-onMounted(async () => {
-  await Promise.all([fetchTags(), fetchMembers()]);
-
-  if (props.task) {
-    try {
-      selectedTags.value = await getTaskTags(props.task.id);
-    } catch (e) {
-      console.error('Failed to load task tags:', e);
-    }
-  }
-});
-
-function addTag() {
-  if (!selectedTagId.value) return;
-
-  const tag = tags.value.find((t) => t.id === selectedTagId.value);
-  if (tag && !selectedTags.value.some((t) => t.id === tag.id)) {
-    selectedTags.value.push(tag);
-  }
-
-  selectedTagId.value = '';
-}
-
-function removeTag(tagId: string) {
-  selectedTags.value = selectedTags.value.filter((t) => t.id !== tagId);
-}
-
+// ВАЖНО: Сначала определяем form, потом зависимые от него computed
 const form = reactive({
   title: props.task?.title || '',
   description: props.task?.description || '',
@@ -243,8 +272,58 @@ const form = reactive({
       : '',
 });
 
+const parsedEstimate = computed(() => parseDurationInput(form.estimate));
+
+const estimatePreview = computed(() => {
+  if (!form.estimate) return '';
+  const minutes = parsedEstimate.value;
+  if (minutes === null) return 'Invalid format';
+  return `= ${formatMinutes(minutes)}`;
+});
+
 const loading = ref(false);
 const error = ref('');
+
+onMounted(async () => {
+  await Promise.all([fetchTags(), fetchMembers()]);
+
+  if (props.task) {
+    try {
+      selectedTags.value = await getTaskTags(props.task.id);
+
+      // Загружаем рекомендации для существующей задачи
+      void fetchSuggestions(projectId.value, props.task.id);
+    } catch (e) {
+      console.error('Failed to load task tags:', e);
+    }
+  }
+});
+
+// Реактивное обновление рекомендаций при изменении текста (опционально, но полезно)
+watch(
+  () => [form.title, form.description],
+  () => {
+    if (isEdit.value && props.task?.id) {
+      void fetchSuggestions(projectId.value, props.task.id);
+    }
+  },
+  { deep: true },
+);
+
+function addTag() {
+  if (!selectedTagId.value) return;
+
+  const tag = tags.value.find((t) => t.id === selectedTagId.value);
+  if (tag && !selectedTags.value.some((t) => t.id === tag.id)) {
+    selectedTags.value.push(tag);
+  }
+
+  selectedTagId.value = '';
+}
+
+function removeTag(tagId: string) {
+  selectedTags.value = selectedTags.value.filter((t) => t.id !== tagId);
+}
 
 async function submit() {
   loading.value = true;
@@ -312,6 +391,38 @@ async function syncTags(taskId: string) {
     await removeTagFromTask(taskId, tag.id);
   }
 }
+
+/**
+ * Метод для быстрой привязки рекомендованного тест-кейса к текущей задаче.
+ */
+async function linkTestCase(testCaseId: string) {
+  if (!props.task?.id) return;
+
+  linkingInProgress[testCaseId] = true;
+
+  try {
+    // Используем существующий сервис трассируемости
+    await createLink(props.task.id, testCaseId);
+
+    // После успешной привязки убираем эту рекомендацию из списка
+    suggestions.value = suggestions.value.filter(
+      (s) => s.testCaseId !== testCaseId,
+    );
+
+    console.log(`Linked test case ${testCaseId} to task ${props.task.id}`);
+  } catch (e: unknown) {
+    console.error('Failed to link test case', e);
+    // Ошибка уже покажется глобальным тостом из client.ts
+  } finally {
+    delete linkingInProgress[testCaseId];
+  }
+}
+
+function getScoreClass(score: number): string {
+  if (score >= 0.8) return 'high-match';
+  if (score >= 0.5) return 'medium-match';
+  return 'low-match';
+}
 </script>
 
 <style scoped>
@@ -329,7 +440,7 @@ async function syncTags(taskId: string) {
   background: #fff;
   padding: 24px;
   border-radius: 8px;
-  width: 560px;
+  width: 560px; /* Вернули ширину как в оригинале */
   max-height: 90vh;
   overflow-y: auto;
 }
@@ -422,5 +533,119 @@ async function syncTags(taskId: string) {
 .error {
   color: #dc3545;
   margin-bottom: 12px;
+}
+
+/* Styles for AI Suggestions Section */
+.ai-suggestions-section {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px dashed #ccc;
+}
+
+.ai-suggestions-section h4 {
+  margin-top: 0;
+  color: #333;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.suggestions-loading,
+.suggestions-error,
+.suggestions-empty {
+  padding: 12px;
+  text-align: center;
+  color: #666;
+  font-size: 14px;
+  background: #f8f9fa;
+  border-radius: 4px;
+}
+
+.suggestions-error {
+  color: #dc3545;
+  background: #ffe7e7;
+}
+
+.suggestions-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0 0;
+}
+
+.suggestion-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  margin-bottom: 8px;
+  transition: border-color 0.2s;
+}
+
+.suggestion-item:hover {
+  border-color: #007bff;
+}
+
+.suggestion-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.similarity-score {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  width: fit-content;
+}
+
+.high-match {
+  background: #d4edda;
+  color: #155724;
+}
+
+.medium-match {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.low-match {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.test-title {
+  font-size: 14px;
+  color: #333;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.btn-link-test {
+  background: none;
+  border: 1px solid #007bff;
+  color: #007bff;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+  margin-left: 12px;
+}
+
+.btn-link-test:hover:not(:disabled) {
+  background: #e7f1ff;
+}
+
+.btn-link-test:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 </style>
