@@ -184,6 +184,67 @@ export interface NotificationListResponse {
   offset: number;
 }
 
+export interface DashboardTotals {
+  tasks: number;
+  todoTasks: number;
+  inProgressTasks: number;
+  doneTasks: number;
+  testCases: number;
+  coveredTasks: number;
+  uncoveredTasks: number;
+  coveragePercent: number;
+  loggedMinutes: number;
+  estimatedMinutes: number;
+  unreadNotifications: number;
+  auditEventsLast14Days: number;
+}
+
+export interface DashboardStatusCount {
+  status: TaskStatus;
+  count: number;
+}
+
+export interface DashboardPriorityCount {
+  priority: TaskPriority;
+  count: number;
+}
+
+export interface DashboardTimeSummary {
+  estimatedMinutes: number;
+  spentMinutes: number;
+  remainingMinutes: number;
+  overestimatedTasks: number;
+}
+
+export interface DashboardCoverageSummary {
+  totalTasks: number;
+  coveredTasks: number;
+  uncoveredTasks: number;
+  coveragePercent: number;
+  totalTestCases: number;
+  linkedTestCases: number;
+  unlinkedTestCases: number;
+}
+
+export interface DashboardDailyActivityPoint {
+  date: string;
+  count: number;
+}
+
+export interface DashboardActivitySummary {
+  last14Days: DashboardDailyActivityPoint[];
+  totalEvents: number;
+}
+
+export interface ProjectDashboard {
+  totals: DashboardTotals;
+  tasksByStatus: DashboardStatusCount[];
+  tasksByPriority: DashboardPriorityCount[];
+  timeSummary: DashboardTimeSummary;
+  coverage: DashboardCoverageSummary;
+  activity: DashboardActivitySummary;
+}
+
 export interface Task {
   id: string;
   projectId: string;

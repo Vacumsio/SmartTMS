@@ -20,6 +20,7 @@ import { AttachmentsModule } from './attachments/attachments.module';
 import { TimeEntriesModule } from './time-entries/time-entries.module';
 import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -50,8 +51,9 @@ import { NotificationsModule } from './notifications/notifications.module';
     CommentsModule,
     AttachmentsModule,
     TimeEntriesModule,
-    NotificationsModule,
     AuditLogsModule,
+    NotificationsModule,
+    DashboardModule,
   ],
 })
 export class AppModule {}
