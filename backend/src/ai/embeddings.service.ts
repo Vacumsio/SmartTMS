@@ -127,7 +127,8 @@ export class EmbeddingsService {
       vector[pos2] -= 0.5 / words.length;
     }
 
-    return vector;
+    const result: number[] = vector.map((v) => Number(v));
+    return result;
   }
 
   private hashCode(str: string): number {
