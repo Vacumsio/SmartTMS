@@ -7,10 +7,17 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
 import { CreateTestCaseDto } from './dto/create-test-case.dto';
 import { UpdateTestCaseDto } from './dto/update-test-case.dto';
-import type { User } from '@prisma/client';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
-import { AuditEntityType, AuditAction } from '@prisma/client';
+import { AuditEntityType, AuditAction, Prisma } from '@prisma/client';
 import { AiService } from '../ai/ai.service';
+import type { User } from '@prisma/client';
+
+/** Type guard: узкий тип для обработки ошибок Prisma вместо `any`. */
+function isPrismaKnownError(
+  e: unknown,
+): e is Prisma.PrismaClientKnownRequestError {
+  return e instanceof Prisma.PrismaClientKnownRequestError;
+}
 
 @Injectable()
 export class TestCasesService {
@@ -83,8 +90,8 @@ export class TestCasesService {
       );
 
       return testCase;
-    } catch (error: any) {
-      if (error.code === 'P2002') {
+    } catch (error: unknown) {
+      if (isPrismaKnownError(error) && error.code === 'P2002') {
         throw new ConflictException(
           'externalId must be unique within the project',
         );
@@ -220,8 +227,8 @@ export class TestCasesService {
       }
 
       return result;
-    } catch (error: any) {
-      if (error.code === 'P2002') {
+    } catch (error: unknown) {
+      if (isPrismaKnownError(error) && error.code === 'P2002') {
         throw new ConflictException(
           'externalId must be unique within the project',
         );
