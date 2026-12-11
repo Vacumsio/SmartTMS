@@ -74,6 +74,8 @@ $ npm install -g @nestjs/mau
 $ mau deploy
 ```
 
+## Если в будущем после обновления docker-compose.yml поменяются порты или переменные окружения, просто пересоздавай нужный сервис через docker compose up -d --force-recreate.
+
 With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
 
 ## Resources

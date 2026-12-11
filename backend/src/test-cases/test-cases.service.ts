@@ -7,9 +7,18 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
 import { CreateTestCaseDto } from './dto/create-test-case.dto';
 import { UpdateTestCaseDto } from './dto/update-test-case.dto';
-import type { User } from '@prisma/client';
+
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
-import { AuditEntityType, AuditAction } from '@prisma/client';
+import { AuditEntityType, AuditAction, Prisma } from '@prisma/client';
+import { AiService } from '../ai/ai.service';
+import type { User } from '@prisma/client';
+
+/** Type guard: узкий тип для обработки ошибок Prisma вместо `any`. */
+function isPrismaKnownError(
+  e: unknown,
+): e is Prisma.PrismaClientKnownRequestError {
+  return e instanceof Prisma.PrismaClientKnownRequestError;
+}
 
 @Injectable()
 export class TestCasesService {
@@ -17,6 +26,7 @@ export class TestCasesService {
     private prisma: PrismaService,
     private projectsService: ProjectsService,
     private readonly auditLogsService: AuditLogsService,
+    private readonly aiService: AiService,
   ) {}
 
   async create(user: User, projectId: string, dto: CreateTestCaseDto) {
@@ -71,9 +81,18 @@ export class TestCasesService {
         changes: null,
       });
 
+      // Генерируем эмбеддинг сразу при создании, иначе новый тест-кейс
+      // не будет участвовать в kNN-выборке и не появится в suggestions
+      // до ручного запуска populate-vectors.
+      await this.aiService.updateTestCaseEmbedding(
+        testCase.id,
+        testCase.title,
+        testCase.description,
+      );
+
       return testCase;
-    } catch (error: any) {
-      if (error.code === 'P2002') {
+    } catch (error: unknown) {
+      if (isPrismaKnownError(error) && error.code === 'P2002') {
         throw new ConflictException(
           'externalId must be unique within the project',
         );
@@ -173,10 +192,21 @@ export class TestCasesService {
           }),
         ]);
 
-        return this.findOne(user, projectId, testCaseId);
+        const result = await this.findOne(user, projectId, testCaseId);
+
+        // Обновляем эмбеддинг, если изменились title или description
+        if (dto.title !== undefined || dto.description !== undefined) {
+          await this.aiService.updateTestCaseEmbedding(
+            result.id,
+            result.title,
+            result.description,
+          );
+        }
+
+        return result;
       }
 
-      return await this.prisma.testCase.update({
+      const result = await this.prisma.testCase.update({
         where: { id: testCaseId },
         data: {
           title: dto.title,
@@ -188,8 +218,18 @@ export class TestCasesService {
         },
         include: { steps: true },
       });
-    } catch (error: any) {
-      if (error.code === 'P2002') {
+
+      if (dto.title !== undefined || dto.description !== undefined) {
+        await this.aiService.updateTestCaseEmbedding(
+          result.id,
+          result.title,
+          result.description,
+        );
+      }
+
+      return result;
+    } catch (error: unknown) {
+      if (isPrismaKnownError(error) && error.code === 'P2002') {
         throw new ConflictException(
           'externalId must be unique within the project',
         );
