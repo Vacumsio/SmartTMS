@@ -23,16 +23,6 @@ export class AiService {
     return this.embeddings.embed(text);
   }
 
-  private hashCode(str: string): number {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      const char = str.charCodeAt(i);
-      hash = (hash << 5) - hash + char;
-      hash |= 0; // Convert to 32bit integer
-    }
-    return hash;
-  }
-
   /**
    * Находит наиболее похожие тест-кейсы для заданной задачи.
    */
@@ -93,7 +83,7 @@ export class AiService {
     description?: string | null,
   ): Promise<void> {
     const text = `${title} ${description || ''}`;
-    const vecStr = `[${await this.generateEmbedding(text).join(',')}]`;
+    const vecStr = `[${(await this.generateEmbedding(text)).join(',')}]`;
 
     await this.prisma.$executeRaw`
       UPDATE test_cases
@@ -113,7 +103,7 @@ export class AiService {
     description?: string | null,
   ): Promise<void> {
     const text = `${title} ${description || ''}`;
-    const vecStr = `[${await this.generateEmbedding(text).join(',')}]`;
+    const vecStr = `[${(await this.generateEmbedding(text)).join(',')}]`;
 
     await this.prisma.$executeRaw`
       UPDATE tasks
@@ -148,7 +138,7 @@ export class AiService {
 
     for (const tc of emptyTestCases) {
       const text = `${tc.title} ${tc.description || ''}`;
-      const vec = this.generateEmbedding(text);
+      const vec = await this.generateEmbedding(text);
       const vecStr = `[${vec.join(',')}]`;
 
       await this.prisma.$executeRaw`
