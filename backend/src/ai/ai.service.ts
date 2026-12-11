@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { EmbeddingsService } from './embeddings.service';
 
 export interface SuggestionResult {
   testCaseId: string;
@@ -9,42 +10,17 @@ export interface SuggestionResult {
 
 @Injectable()
 export class AiService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly embeddings: EmbeddingsService,
+  ) {}
 
   /**
-   * Генерирует псевдо-эмбеддинг на основе текста.
-   * В реальном проекте здесь должен быть вызов LLM API (OpenAI/Ollama).
-   * Для демо используем простой хеш от слов, чтобы показать работу kNN.
+   * Генерирует эмбеддинг текста через EmbeddingsService:
+   * реальная модель (Ollama) если настроена, иначе mock-хеш.
    */
-  private generateMockEmbedding(text: string): number[] {
-    const words = text
-      .toLowerCase()
-      .split(/\s+/)
-      .filter((w) => w.length > 2);
-    const vector = new Array(768).fill(0);
-
-    // Простой алгоритм: каждое слово влияет на определенные позиции вектора
-    for (let i = 0; i < words.length; i++) {
-      const wordHash = this.hashCode(words[i]);
-      // Распределяем влияние слова по вектору
-      const pos1 = Math.abs(wordHash) % 768;
-      const pos2 = Math.abs(wordHash * 3) % 768;
-
-      vector[pos1] += 1.0 / words.length;
-      vector[pos2] -= 0.5 / words.length;
-    }
-
-    return vector;
-  }
-
-  private hashCode(str: string): number {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      const char = str.charCodeAt(i);
-      hash = (hash << 5) - hash + char;
-      hash |= 0; // Convert to 32bit integer
-    }
-    return hash;
+  private async generateEmbedding(text: string): Promise<number[]> {
+    return this.embeddings.embed(text);
   }
 
   /**
@@ -68,7 +44,7 @@ export class AiService {
     const taskText = `${task.title} ${task.description || ''}`;
 
     // 2. Генерируем эмбеддинг для задачи
-    const taskVector = this.generateMockEmbedding(taskText);
+    const taskVector = await this.generateEmbedding(taskText);
     const vectorString = `[${taskVector.join(',')}]`;
 
     // 3. Ищем ближайшие тест-кейсы в той же таблице
@@ -107,7 +83,7 @@ export class AiService {
     description?: string | null,
   ): Promise<void> {
     const text = `${title} ${description || ''}`;
-    const vecStr = `[${this.generateMockEmbedding(text).join(',')}]`;
+    const vecStr = `[${(await this.generateEmbedding(text)).join(',')}]`;
 
     await this.prisma.$executeRaw`
       UPDATE test_cases
@@ -127,7 +103,7 @@ export class AiService {
     description?: string | null,
   ): Promise<void> {
     const text = `${title} ${description || ''}`;
-    const vecStr = `[${this.generateMockEmbedding(text).join(',')}]`;
+    const vecStr = `[${(await this.generateEmbedding(text)).join(',')}]`;
 
     await this.prisma.$executeRaw`
       UPDATE tasks
@@ -162,7 +138,7 @@ export class AiService {
 
     for (const tc of emptyTestCases) {
       const text = `${tc.title} ${tc.description || ''}`;
-      const vec = this.generateMockEmbedding(text);
+      const vec = await this.generateEmbedding(text);
       const vecStr = `[${vec.join(',')}]`;
 
       await this.prisma.$executeRaw`
@@ -187,7 +163,7 @@ export class AiService {
 
     for (const t of emptyTasks) {
       const text = `${t.title} ${t.description || ''}`;
-      const vec = this.generateMockEmbedding(text);
+      const vec = await this.generateEmbedding(text);
       const vecStr = `[${vec.join(',')}]`;
 
       await this.prisma.$executeRaw`
