@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../common/prisma/prisma.service';
 import { ProjectsService } from '../projects/projects.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import { AiService } from '../ai/ai.service';
 import {
   NotificationsService,
   CreateNotificationInput,
@@ -52,6 +53,7 @@ export class TasksService {
     private readonly projectsService: ProjectsService,
     private readonly auditLogsService: AuditLogsService,
     private readonly notificationsService: NotificationsService,
+    private readonly aiService: AiService,
   ) {}
 
   private mapTaskWithTags<T extends TaskWithTags>(
@@ -689,6 +691,16 @@ export class TasksService {
 
     if (notificationInputs.length > 0) {
       await this.notificationsService.createMany(notificationInputs);
+    }
+
+    // Пересчитываем эмбеддинг задачи, чтобы suggestions в форме
+    // редактирования учитывали актуальные title/description
+    if (dto.title !== undefined || dto.description !== undefined) {
+      await this.aiService.updateTaskEmbedding(
+        taskId,
+        updated.title,
+        updated.description,
+      );
     }
 
     return this.mapTaskWithTags(updated);

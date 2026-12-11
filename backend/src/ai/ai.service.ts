@@ -96,6 +96,47 @@ export class AiService {
   }
 
   /**
+   * Пересчитывает и сохраняет эмбеддинг для тест-кейса по его тексту.
+   * Prisma не умеет работать с Unsupported("vector") типами через обычный API,
+   * поэтому используем Raw SQL. Вызывается из TestCasesService при
+   * создании/обновлении, чтобы кейс сразу участвовал в kNN-выборке.
+   */
+  async updateTestCaseEmbedding(
+    testCaseId: string,
+    title: string,
+    description?: string | null,
+  ): Promise<void> {
+    const text = `${title} ${description || ''}`;
+    const vecStr = `[${this.generateMockEmbedding(text).join(',')}]`;
+
+    await this.prisma.$executeRaw`
+      UPDATE test_cases
+      SET embedding = ${vecStr}::vector
+      WHERE id = ${testCaseId}::uuid
+    `;
+  }
+
+  /**
+   * Пересчитывает и сохраняет эмбеддинг для задачи по ее тексту.
+   * Нужен, чтобы рекомендации в форме редактирования задачи
+   * учитывали актуальные название и описание.
+   */
+  async updateTaskEmbedding(
+    taskId: string,
+    title: string,
+    description?: string | null,
+  ): Promise<void> {
+    const text = `${title} ${description || ''}`;
+    const vecStr = `[${this.generateMockEmbedding(text).join(',')}]`;
+
+    await this.prisma.$executeRaw`
+      UPDATE tasks
+      SET embedding = ${vecStr}::vector
+      WHERE id = ${taskId}::uuid
+    `;
+  }
+
+  /**
    * Метод для заполнения эмбеддингами существующих данных (для демо).
    * Использует Raw SQL для обхода ограничений Prisma на Unsupported типы.
    */
