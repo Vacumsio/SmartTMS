@@ -54,7 +54,7 @@ export class AiService {
     const taskText = `${task.title} ${task.description || ''}`;
 
     // 2. Генерируем эмбеддинг для задачи
-    const taskVector = await this.generateMockEmbedding(taskText);
+    const taskVector = await this.generateEmbedding(taskText);
     const vectorString = `[${taskVector.join(',')}]`;
 
     // 3. Ищем ближайшие тест-кейсы в той же таблице
@@ -93,7 +93,7 @@ export class AiService {
     description?: string | null,
   ): Promise<void> {
     const text = `${title} ${description || ''}`;
-    const vecStr = `[${await this.generateMockEmbedding(text).join(',')}]`;
+    const vecStr = `[${await this.generateEmbedding(text).join(',')}]`;
 
     await this.prisma.$executeRaw`
       UPDATE test_cases
@@ -113,7 +113,7 @@ export class AiService {
     description?: string | null,
   ): Promise<void> {
     const text = `${title} ${description || ''}`;
-    const vecStr = `[${await this.generateMockEmbedding(text).join(',')}]`;
+    const vecStr = `[${await this.generateEmbedding(text).join(',')}]`;
 
     await this.prisma.$executeRaw`
       UPDATE tasks
@@ -148,7 +148,7 @@ export class AiService {
 
     for (const tc of emptyTestCases) {
       const text = `${tc.title} ${tc.description || ''}`;
-      const vec = this.generateMockEmbedding(text);
+      const vec = this.generateEmbedding(text);
       const vecStr = `[${vec.join(',')}]`;
 
       await this.prisma.$executeRaw`
@@ -173,7 +173,7 @@ export class AiService {
 
     for (const t of emptyTasks) {
       const text = `${t.title} ${t.description || ''}`;
-      const vec = await this.generateMockEmbedding(text);
+      const vec = await this.generateEmbedding(text);
       const vecStr = `[${vec.join(',')}]`;
 
       await this.prisma.$executeRaw`
