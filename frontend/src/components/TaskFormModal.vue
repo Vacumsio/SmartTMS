@@ -130,7 +130,7 @@
 
         <!-- ==================== NEW SECTION: AI SUGGESTIONS ==================== -->
         <div v-if="isEdit && props.task?.id" class="ai-suggestions-section">
-          <h4>🤖 Semantic Test Coverage Suggestions</h4>
+          <h4>Semantic Test Coverage Suggestions</h4>
 
           <div v-if="suggestionsLoading" class="suggestions-loading">
             Analyzing task content...
