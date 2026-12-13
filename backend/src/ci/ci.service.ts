@@ -163,7 +163,8 @@ export class CiService {
     };
 
     for (const item of items) {
-      counts[item.status] = (counts[item.status] || 0) + 1;
+      const status = item.status.toLowerCase();
+      counts[status] = (counts[status] || 0) + 1;
     }
 
     return {
